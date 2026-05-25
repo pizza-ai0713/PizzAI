@@ -1,0 +1,24 @@
+---
+const { mission, vision, values } = Astro.props;
+const cards = [
+  { num: '01', title: 'Trasparenza', body: vision },
+  ...values.map((v, i) => ({ num: String(i + 2).padStart(2, '0'), title: v.title, body: v.description }))
+];
+---
+<section class="section about-section" id="chi-siamo">
+  <div class="section-header">
+    <span class="eyebrow">Chi siamo</span>
+    <h2>Una piattaforma che<br/>valorizza la pizza locale</h2>
+    <p>{mission}</p>
+  </div>
+
+  <div class="about-grid">
+    {cards.map((card) => (
+      <article class="about-card">
+        <div class="about-card-num">{card.num}</div>
+        <h3>{card.title}</h3>
+        <p>{card.body}</p>
+      </article>
+    ))}
+  </div>
+</section>

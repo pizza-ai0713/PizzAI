@@ -1,0 +1,23 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+<section class="landing-hero">
+  <div class="landing-logo-wrap">
+    <img src={`${base}logo-brand.png`} alt="PizzAI" class="landing-logo" />
+  </div>
+
+  <div class="landing-copy">
+    <p class="landing-location">Cosenza &amp; Rende · Calabria</p>
+    <h1 class="landing-payoff">
+      La pizza giusta è più <em>vicina</em><br/>di quanto pensi.
+    </h1>
+    <p class="landing-sub">
+      Confronta prezzi, qualità e rapporto Q/P delle pizzerie locali.
+      Dati reali, nessuna pubblicità, scelta consapevole.
+    </p>
+    <div class="landing-actions">
+      <a href="#mappa" class="btn btn-primary">Esplora la mappa ↓</a>
+      <a href="#classifiche" class="btn btn-secondary">Classifiche</a>
+    </div>
+  </div>
+</section>

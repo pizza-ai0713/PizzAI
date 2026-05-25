@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LandingHero from '../components/LandingHero.astro';
+import MapSection from '../components/MapSection.astro';
+import Rankings from '../components/Rankings.astro';
+
+// qp = Math.min(5, Math.max(1, Math.round((qualita / tier) * 1.3)))
+// tier: € = 1, €€ = 1.8, €€€ = 2.8
+// prezzoClassico = margherita + markup per fascia (€ +1.70, €€ +2.20, €€€ +2.80)
+// Indirizzi corretti via Nominatim reverse geocoding (OSM)
+const pizzerie = [
+  { name: 'Il Moro', location: 'Cosenza', description: 'Pizzeria tradizionale con impasti napoletani a lunga lievitazione e ingredienti locali di prima scelta.', coords: [39.298151746184224, 16.25318703961234], prezzo: '€€', qp: 4, qualita: 5, delivery: false, specialita: 'Napoletana, forno a legna', orari: 'Mar–Dom 19:00–23:30', address: 'Via Calabria, Cosenza', phone: '+39 0984 123 456', margherita: '€6,00', prezzoClassico: '€8,20' },
+  { name: 'Voltasio', location: 'Cosenza', description: 'Locale storico con focus sulla qualità e un rapporto prezzo-qualità tra i migliori della città.', coords: [39.298118242949734, 16.255348381185087], prezzo: '€', qp: 5, qualita: 4, delivery: false, specialita: 'Margherita, 4 stagioni', orari: 'Lun–Dom 19:00–23:00', address: 'Via Ventiquattro Maggio, Cosenza', phone: '+39 0984 234 567', margherita: '€4,50', prezzoClassico: '€6,20' },
+  { name: 'Al Solito Porzio', location: 'Cosenza', description: 'Pizza classica e servizio delivery rapido per il centro cittadino. Ordine anche online.', coords: [39.2999895054191, 16.256403538857757], prezzo: '€€', qp: 3, qualita: 4, delivery: true, specialita: 'Classica, delivery rapido', orari: 'Mer–Lun 18:30–23:30', address: 'Viale Giacomo Mancini, Cosenza', phone: '+39 0984 345 678', margherita: '€5,00', prezzoClassico: '€7,20' },
+  { name: "L'Antica Pizzeria Da Michele", location: 'Cosenza', description: "Stile autentico campano, materie prime DOP e un'attenzione maniacale all'impasto.", coords: [39.30361241263041, 16.25608730751465], prezzo: '€€', qp: 4, qualita: 5, delivery: false, specialita: 'Marinara, Margherita DOP', orari: 'Mar–Dom 19:30–23:30', address: 'Via Popilia, Cosenza', phone: '+39 0984 456 789', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'Pizzeria del Corso', location: 'Cosenza', description: 'Locale urbano con menù chiaro, prezzi esposti e piena trasparenza sul rapporto qualità-prezzo.', coords: [39.29158179944129, 16.260263764402406], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Margherita, pizza al piatto', orari: 'Lun–Dom 19:00–23:00', address: 'Corso Plebiscito, Cosenza', phone: '+39 0984 567 890', margherita: '€4,00', prezzoClassico: '€5,70' },
+  { name: 'MAD PIZZA', location: 'Cosenza', description: "Proposte creative con topping originali e un'offerta dinamica pensata per la clientela giovane.", coords: [39.30344498910116, 16.250159450913696], prezzo: '€€', qp: 3, qualita: 4, delivery: true, specialita: 'Gourmet, topping creativi', orari: 'Mer–Dom 19:00–00:00', address: 'Via Riccardo Misasi, Cosenza', phone: '+39 0984 678 901', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'ERA ORA', location: 'Cosenza', description: 'Pizza contemporanea con impasto 48h di maturazione per chi cerca qualità e rapidità.', coords: [39.3123487909338, 16.244865595030184], prezzo: '€€', qp: 3, qualita: 4, delivery: true, specialita: 'Contemporanea, impasto 48h', orari: 'Mar–Dom 19:30–23:30', address: 'Viale Guglielmo Marconi, Cosenza', phone: '+39 0984 789 012', margherita: '€5,00', prezzoClassico: '€7,20' },
+  { name: 'Belle Arti', location: 'Cosenza', description: 'Ambientazione curata, ingredienti premium e un menù gourmet dedicato agli appassionati della pizza.', coords: [39.30135808714812, 16.24980582207894], prezzo: '€€€', qp: 2, qualita: 5, delivery: false, specialita: 'Gourmet, ingredienti DOP', orari: 'Gio–Dom 20:00–00:00', address: 'Via Riccardo Misasi, Cosenza', phone: '+39 0984 890 123', margherita: '€7,00', prezzoClassico: '€9,80' },
+  { name: 'La Locanda', location: 'Cosenza', description: 'Pizzeria familiare con un ottimo rapporto qualità-prezzo e un ambiente accogliente e informale.', coords: [39.2986315361743, 16.254402439170935], prezzo: '€', qp: 4, qualita: 3, delivery: false, specialita: 'Classica, pizza in teglia', orari: 'Mar–Dom 19:00–23:00', address: 'Via Adua, Cosenza', phone: '+39 0984 901 234', margherita: '€4,50', prezzoClassico: '€6,20' },
+  { name: 'CRIVU Pizzeria', location: 'Rende', description: 'Locale attivo nella zona universitaria con proposte competitive e servizio delivery efficiente.', coords: [39.35363501637102, 16.23861906625574], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Al taglio, delivery università', orari: 'Lun–Dom 18:30–23:30', address: 'Via Guglielmo Marconi 71, Rende', phone: '+39 0984 012 345', margherita: '€3,80', prezzoClassico: '€5,50' },
+  { name: 'Al Pachino', location: 'Rende', description: 'Tradizione campana autentica con impasti leggeri e una proposta classica per il mercato locale.', coords: [39.35619559251608, 16.239946064399835], prezzo: '€€', qp: 3, qualita: 4, delivery: false, specialita: 'Napoletana autentica', orari: 'Mar–Dom 19:30–23:30', address: 'Via Evangelista Torricelli, Rende', phone: '+39 0984 123 987', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'Pizza Rosso', location: 'Rende', description: 'Specialità al metro e ordini digitali: una soluzione moderna per la pizza a Rende.', coords: [39.34563751543194, 16.24229713556545], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Al metro, ordine online', orari: 'Lun–Dom 18:00–23:30', address: 'Via Gioacchino Rossini, Rende', phone: '+39 0984 234 876', margherita: '€4,00', prezzoClassico: '€5,70' },
+  { name: 'Lievito Fresco', location: 'Cosenza', description: 'Impasto madre con lunga lievitazione naturale e ingredienti selezionati per un prodotto artigianale.', coords: [39.29246807475689, 16.25667134720369], prezzo: '€€', qp: 4, qualita: 5, delivery: false, specialita: 'Impasto madre, bio', orari: 'Mer–Dom 19:30–23:30', address: 'Piazza Eugenio Cenisio, Cosenza', phone: '+39 0984 345 765', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'Madì', location: 'Rende', description: 'Pizzeria giovane e dinamica con proposta accessibile e servizio delivery sul territorio di Rende.', coords: [39.3373019127688, 16.238926179751182], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Classica, giovane e dinamica', orari: 'Lun–Dom 19:00–23:00', address: 'Via Carlo Bilotti, Rende', phone: '+39 0984 456 654', margherita: '€4,00', prezzoClassico: '€5,70' },
+  { name: 'Le Magnolie', location: 'Cosenza', description: 'Locale con attenzione alle porzioni generose e cura nel servizio al tavolo.', coords: [39.28440050455522, 16.27245984218771], prezzo: '€€', qp: 3, qualita: 4, delivery: false, specialita: 'Porzioni generose, servizio tavolo', orari: 'Mar–Dom 19:30–23:30', address: 'Via Donato Bendicenti 45, Cosenza', phone: '+39 0984 567 543', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'IL TRANCIO Pizza Contemporanea', location: 'Cosenza', description: 'Specialità al trancio con ricette contemporanee pensate per un pubblico esigente e digitale.', coords: [39.29458071267523, 16.247480752767675], prezzo: '€', qp: 5, qualita: 4, delivery: true, specialita: 'Pizza al trancio contemporanea', orari: 'Mar–Dom 11:00–15:00 / 18:30–23:00', address: 'Viale della Repubblica, Cosenza', phone: '+39 0984 678 432', margherita: '€4,50', prezzoClassico: '€6,20' },
+  { name: 'Voglia di Pizza', location: 'Cosenza', description: 'Menù accessibile con prezzi esposti chiaramente: una buona pizza per tutte le età e i budget.', coords: [39.29506173864068, 16.25504646810156], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Margherita, menu accessibile', orari: 'Lun–Dom 19:00–23:00', address: 'Corso Giuseppe Mazzini 39, Cosenza', phone: '+39 0984 789 321', margherita: '€3,80', prezzoClassico: '€5,50' },
+  { name: 'La Rotonda', location: 'Cosenza', description: 'Pizzeria di quartiere con elementi classici, servizio rapido e un ottimo rapporto prezzo-qualità.', coords: [39.30311516481911, 16.247524534612], prezzo: '€', qp: 4, qualita: 3, delivery: false, specialita: 'Classica, servizio rapido', orari: 'Mar–Dom 19:00–23:00', address: 'Via Pasquale Rossi 33a, Cosenza', phone: '+39 0984 890 210', margherita: '€4,50', prezzoClassico: '€6,20' },
+  { name: 'Spaccanapoli', location: 'Cosenza', description: "Stile napoletano autentico con impasto STG e ingredienti DOC per un target locale e turistico.", coords: [39.30094947872328, 16.250015122070785], prezzo: '€€', qp: 4, qualita: 5, delivery: false, specialita: 'STG Napoletana, pizza fritta', orari: 'Mar–Dom 19:30–00:00', address: 'Via Riccardo Misasi, Cosenza', phone: '+39 0984 901 109', margherita: '€5,50', prezzoClassico: '€7,70' },
+  { name: 'Speedy Pizza', location: 'Cosenza', description: 'La soluzione più rapida per il delivery in zona con focus sul prezzo corretto e ordine online.', coords: [39.2821483347822, 16.262128745879973], prezzo: '€', qp: 4, qualita: 3, delivery: true, specialita: 'Delivery rapido, online', orari: 'Lun–Dom 18:30–23:30', address: 'Via Raffaele Guzzi, Cosenza', phone: '+39 0984 012 098', margherita: '€4,00', prezzoClassico: '€5,70' },
+];
+---
+
+<BaseLayout
+  title="pizzAI — La pizza giusta è più vicina di quanto pensi"
+  description="Trova la migliore pizzeria a Cosenza e Rende. Prezzi, qualità e rapporto Q/P verificati per ogni locale."
+>
+  <LandingHero />
+
+  <MapSection pizzerie={pizzerie} />
+
+  <Rankings pizzerie={pizzerie} />
+
+  <section class="cta-banner">
+    <div>
+      <h2>La pizza giusta è più vicina di quanto pensi</h2>
+      <p>Confronta, filtra, scegli. pizzAI ti aiuta a trovare il locale giusto in pochi secondi, con dati reali e prezzi chiari.</p>
+    </div>
+    <a href="#mappa" class="btn btn-primary">Apri la mappa →</a>
+  </section>
+</BaseLayout>

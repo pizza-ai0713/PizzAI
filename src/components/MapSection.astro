@@ -1,0 +1,257 @@
+---
+const { pizzerie } = Astro.props;
+---
+
+<section class="map-section" id="mappa">
+  <div class="map-section-header">
+    <div>
+      <span class="eyebrow">Mappa interattiva</span>
+      <h2 class="map-section-title">Trova la pizzeria vicino a te</h2>
+    </div>
+    <p class="map-section-sub">Clicca su un pin per prezzi reali e qualità. Filtra per zona, tipo o fascia prezzo.</p>
+  </div>
+
+  <div class="map-card" id="map-card">
+    <!-- Floating filter overlay -->
+    <div class="map-overlay">
+      <div class="map-overlay-card">
+
+        <!-- Search -->
+        <form class="map-search" id="map-search-form" onsubmit="event.preventDefault()">
+          <input
+            id="map-search-input"
+            type="search"
+            placeholder="Cerca pizzeria, zona, specialità…"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-primary" style="padding:10px 14px;flex-shrink:0;">→</button>
+        </form>
+
+        <!-- Filter chips -->
+        <div class="map-chips" id="map-chips">
+          <button class="chip chip-active" data-filter="all">Tutte</button>
+          <button class="chip" data-filter="delivery">✓ Delivery</button>
+          <button class="chip" data-filter="napoletana">Napoletana</button>
+          <button class="chip" data-filter="gourmet">Gourmet</button>
+          <button class="chip" data-filter="euro1">Solo €</button>
+          <button class="chip" data-filter="rende">Rende</button>
+        </div>
+
+        <!-- Sliders -->
+        <div class="map-sliders">
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <span class="slider-label">🍕 Margherita max</span>
+              <span class="slider-value" id="slider-price-val">€7,50</span>
+            </div>
+            <input
+              type="range"
+              id="slider-price"
+              class="range-slider"
+              min="3.5" max="7.5" step="0.5" value="7.5"
+            />
+            <div class="slider-minmax"><span>€3,50</span><span>€7,50</span></div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <span class="slider-label">⭐ Q/P minimo</span>
+              <span class="slider-value" id="slider-qp-val">1★</span>
+            </div>
+            <input
+              type="range"
+              id="slider-qp"
+              class="range-slider"
+              min="1" max="5" step="1" value="1"
+            />
+            <div class="slider-minmax"><span>1★</span><span>5★</span></div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="map-legend">
+          <span class="legend-dot" style="background:#3A9154;"></span><span>€</span>
+          <span class="legend-dot" style="background:#E0B55E;"></span><span>€€</span>
+          <span class="legend-dot" style="background:#C8382A;"></span><span>€€€</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result count -->
+    <div class="map-result-badge" id="map-result-badge" style="display:none;">
+      <span id="map-result-count">0</span> pizzerie
+    </div>
+
+    <div id="leaflet-map"></div>
+  </div>
+</section>
+
+<script type="application/json" id="pizzerie-data" data-json={JSON.stringify(pizzerie)}></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script type="module">
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function parsePrice(s) { return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0; }
+
+  function markerColor(prezzo) {
+    if (prezzo === '€€€') return '#C8382A';
+    if (prezzo === '€€')  return '#E0B55E';
+    return '#3A9154';
+  }
+
+  function buildIcon(prezzo) {
+    const c = markerColor(prezzo);
+    return window.L.divIcon({
+      className: 'pizza-marker',
+      html: `<div class="dot" style="background:${c};box-shadow:0 0 10px ${c}99,0 0 20px ${c}44;"></div>`,
+      iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -12],
+    });
+  }
+
+  function buildPopup(p) {
+    const deliveryBadge = p.delivery
+      ? `<span style="background:rgba(58,145,84,.2);color:#3A9154;border:1px solid rgba(58,145,84,.35);padding:2px 9px;border-radius:999px;font-size:.7rem;font-weight:700;">✓ Delivery</span>`
+      : `<span style="background:rgba(200,56,42,.12);color:#C8382A;border:1px solid rgba(200,56,42,.25);padding:2px 9px;border-radius:999px;font-size:.7rem;">Solo locale</span>`;
+
+    const addrLine  = p.address  ? `<div style="font-size:.72rem;color:#8A7A65;margin-bottom:3px;">📍 ${p.address}</div>` : '';
+    const phoneLine = p.phone    ? `<div style="font-size:.72rem;color:#8A7A65;margin-bottom:10px;">📞 ${p.phone}</div>` : '';
+
+    const margRow   = p.margherita    ? `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(212,168,83,.1);"><span style="font-size:.74rem;color:#8A7A65;">🍕 Margherita</span><span style="font-size:.8rem;color:#E0B55E;font-weight:700;">${p.margherita}</span></div>` : '';
+    const classRow  = p.prezzoClassico ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="font-size:.74rem;color:#8A7A65;">🍕 Classiche (media)</span><span style="font-size:.8rem;color:#E0B55E;font-weight:700;">${p.prezzoClassico}</span></div>` : '';
+
+    return `
+      <div style="font-family:'Inter',system-ui,sans-serif;line-height:1.5;min-width:252px;max-width:280px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
+          <strong style="font-size:.93rem;color:#EDE3CC;line-height:1.25;">${p.name}</strong>
+          <span style="font-size:1rem;font-weight:700;color:#E0B55E;flex-shrink:0;">${p.prezzo}</span>
+        </div>
+        <div style="font-size:.68rem;color:#E0B55E;text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px;">${p.location}</div>
+        ${addrLine}${phoneLine}
+        <div style="background:rgba(212,168,83,.07);border:1px solid rgba(212,168,83,.13);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+          ${margRow}${classRow}
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid rgba(212,168,83,.1);margin-top:4px;">
+            <span style="font-size:.74rem;color:#8A7A65;">Qualità pizza</span>
+            <span style="font-size:.74rem;color:#E0B55E;">${stars(p.qualita)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;">
+            <span style="font-size:.74rem;color:#8A7A65;">Q/P</span>
+            <span style="font-size:.74rem;color:#3A9154;">${stars(p.qp)}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+          ${deliveryBadge}
+          <span style="background:rgba(212,168,83,.1);color:#E0B55E;border:1px solid rgba(212,168,83,.2);padding:2px 8px;border-radius:999px;font-size:.68rem;">${p.specialita}</span>
+        </div>
+        <div style="font-size:.7rem;color:#5C4E3C;">🕐 ${p.orari}</div>
+      </div>`;
+  }
+
+  let mapInstance  = null;
+  let allMarkers   = [];
+  let activeFilter = 'all';
+  let activeSearch = '';
+  let maxPrice     = 7.5;
+  let minQP        = 1;
+
+  function initMap() {
+    if (!window.L) { setTimeout(initMap, 120); return; }
+    if (mapInstance) return;
+
+    const el   = document.getElementById('pizzerie-data');
+    const data = el ? JSON.parse(el.dataset.json || '[]') : [];
+
+    mapInstance = window.L.map('leaflet-map', {
+      zoomControl: false, scrollWheelZoom: true, attributionControl: false,
+    }).setView([39.315, 16.252], 13);
+
+    window.L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
+    window.L.control.attribution({ position: 'bottomright' })
+      .addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
+      .addTo(mapInstance);
+
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
+
+    data.forEach((p) => {
+      const marker = window.L.marker([p.coords[0], p.coords[1]], { icon: buildIcon(p.prezzo) })
+        .addTo(mapInstance)
+        .bindPopup(buildPopup(p), { maxWidth: 300 });
+      allMarkers.push({ marker, data: p });
+    });
+  }
+
+  function parseP(s) { return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0; }
+
+  function filterMarkers() {
+    let visible = 0;
+    allMarkers.forEach(({ marker, data: p }) => {
+      const f = activeFilter;
+      const matchFilter =
+        f === 'all' ||
+        (f === 'delivery'   && p.delivery) ||
+        (f === 'napoletana' && p.specialita.toLowerCase().includes('napoletan')) ||
+        (f === 'gourmet'    && p.specialita.toLowerCase().includes('gourmet')) ||
+        (f === 'euro1'      && p.prezzo === '€') ||
+        (f === 'rende'      && p.location === 'Rende');
+      const matchSearch  = !activeSearch || [p.name, p.specialita, p.location, p.description]
+        .some(s => s.toLowerCase().includes(activeSearch));
+      const matchPrice   = parseP(p.margherita) <= maxPrice;
+      const matchQP      = p.qp >= minQP;
+
+      if (matchFilter && matchSearch && matchPrice && matchQP) {
+        if (!mapInstance.hasLayer(marker)) marker.addTo(mapInstance);
+        visible++;
+      } else {
+        if (mapInstance.hasLayer(marker)) mapInstance.removeLayer(marker);
+      }
+    });
+
+    const badge = document.getElementById('map-result-badge');
+    document.getElementById('map-result-count').textContent = visible;
+    const isFiltered = activeFilter !== 'all' || activeSearch || maxPrice < 7.5 || minQP > 1;
+    badge.style.display = isFiltered ? 'flex' : 'none';
+  }
+
+  // Chips
+  document.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('chip-active'));
+      chip.classList.add('chip-active');
+      activeFilter = chip.dataset.filter;
+      filterMarkers();
+    });
+  });
+
+  // Search
+  const searchInput = document.getElementById('map-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      activeSearch = searchInput.value.toLowerCase().trim();
+      filterMarkers();
+    });
+  }
+
+  // Slider — prezzo
+  const sliderPrice    = document.getElementById('slider-price');
+  const sliderPriceVal = document.getElementById('slider-price-val');
+  if (sliderPrice) {
+    sliderPrice.addEventListener('input', () => {
+      maxPrice = parseFloat(sliderPrice.value);
+      sliderPriceVal.textContent = '€' + maxPrice.toFixed(2).replace('.', ',');
+      filterMarkers();
+    });
+  }
+
+  // Slider — Q/P
+  const sliderQP    = document.getElementById('slider-qp');
+  const sliderQPVal = document.getElementById('slider-qp-val');
+  if (sliderQP) {
+    sliderQP.addEventListener('input', () => {
+      minQP = parseInt(sliderQP.value, 10);
+      sliderQPVal.textContent = minQP + '★';
+      filterMarkers();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMap);
+  else initMap();
+</script>

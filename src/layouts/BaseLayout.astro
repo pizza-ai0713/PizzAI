@@ -1,0 +1,64 @@
+---
+const { title = 'pizzAI', description = 'Pizza digitale e pizzerie trasparenti a Cosenza e Rende' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0C0804" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+    <!-- Site styles -->
+    <link rel="stylesheet" href={`${base}styles/global.css`} />
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="site-header">
+        <a href={base} class="brand">
+          <img src={`${base}logo.svg`} alt="pizzAI logo" class="logo-mark" />
+          <div class="brand-text">
+            <strong>pizzAI</strong>
+            <span>Cosenza &amp; Rende</span>
+          </div>
+        </a>
+
+        <nav class="site-nav">
+          <a href={`${base}#mappa`}>Mappa</a>
+          <a href={`${base}#classifiche`}>Classifiche</a>
+          <a href={`${base}chi-siamo`}>Chi siamo</a>
+          <a href="#contatti" class="btn btn-ghost" style="margin-left:8px;">Contatti</a>
+        </nav>
+      </header>
+
+      <main><slot /></main>
+
+      <footer class="site-footer" id="contatti">
+        <div class="footer-brand">
+          <h2>pizzAI</h2>
+          <p>Piattaforma digitale per pizzerie trasparenti a Cosenza e Rende. Qualità, prezzi chiari e scelta consapevole.</p>
+          <p class="footer-meta">Via Popilia · 87100 Cosenza · Calabria, Italia</p>
+        </div>
+        <div class="footer-contact">
+          <p><strong>Email</strong> pizza.ai0713@gmail.com</p>
+          <p><strong>Tel</strong> +39 351 507 1309</p>
+        </div>
+      </footer>
+
+      <div class="footer-copy">
+        <span>© 2025 pizzAI — Tutti i diritti riservati</span>
+        <span style="color: var(--text-4);">Cosenza · Rende · Calabria</span>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Location pin outline — basil green -->
+  <path d="M22 3C13.716 3 7 9.716 7 18C7 27.8 22 41 22 41C22 41 37 27.8 37 18C37 9.716 30.284 3 22 3Z"
+        stroke="#1E5C36" stroke-width="2.2" fill="none"/>
+  <!-- Pizza crust arc — tomato red, top-right quarter -->
+  <path d="M22 9C27.523 9 32 13.477 32 19"
+        stroke="#C8382A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- Three pizza topping dots -->
+  <circle cx="18" cy="17" r="2.2" fill="#C8382A"/>
+  <circle cx="25.5" cy="19" r="2.2" fill="#C8382A"/>
+  <circle cx="21" cy="24" r="1.8" fill="#C8382A"/>
+</svg>

@@ -1,0 +1,66 @@
+---
+const { title, description, ctaText, ctaHref } = Astro.props;
+const stats = [
+  { value: '20+', label: 'Pizzerie mappate' },
+  { value: '2', label: 'Comuni coperti' },
+  { value: '100%', label: 'Dati reali' }
+];
+---
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">pizzAI · Cosenza &amp; Rende</span>
+
+    <h1>La pizza <em>trasparente</em><br/>di Cosenza</h1>
+
+    <p class="hero-payoff">La pizza giusta è più vicina di quanto pensi.</p>
+
+    <p class="hero-copy-text">{description}</p>
+
+    <div class="hero-actions">
+      <a href={ctaHref} class="btn btn-primary">{ctaText}</a>
+      <a href="#mappa" class="btn btn-secondary">Esplora la mappa</a>
+    </div>
+
+    <div class="hero-stats">
+      {stats.map((stat) => (
+        <div class="hero-stat">
+          <strong>{stat.value}</strong>
+          <span>{stat.label}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="hero-panel">
+    <div class="hero-panel-card">
+      <div class="hero-panel-title">
+        <span class="eyebrow">Ricerca smart</span>
+        <h2>Trova la pizza perfetta<br/>vicino a te.</h2>
+      </div>
+
+      <form class="hero-search" onSubmit="event.preventDefault()">
+        <input
+          type="search"
+          placeholder="Es. napoletana, delivery, centro storico…"
+          aria-label="Cerca pizzeria"
+        />
+        <button type="submit" class="btn btn-primary" aria-label="Cerca">→</button>
+      </form>
+
+      <div class="hero-panel-footer">
+        <div>
+          <span>Top consigliati</span>
+          <strong>Il Moro · Lievito Fresco · Spaccanapoli</strong>
+        </div>
+        <div>
+          <span>Zona più ricercata</span>
+          <strong>Corso Mazzini, Cosenza</strong>
+        </div>
+        <div>
+          <span>Specialità</span>
+          <strong>Napoletana · Impasto madre · Gourmet</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

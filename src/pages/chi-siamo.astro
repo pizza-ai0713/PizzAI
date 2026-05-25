@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ChiSiamo from '../components/ChiSiamo.astro';
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title="Chi siamo — pizzAI"
+  description="La storia e i valori di pizzAI: trasparenza, dati reali e scelta consapevole per la pizza di Cosenza e Rende."
+>
+  <section class="chipage-hero">
+    <span class="eyebrow">Chi siamo</span>
+    <h1 class="chipage-h1">Trasparenza al servizio<br/>della <em>buona pizza</em></h1>
+    <p class="chipage-lead">
+      pizzAI è nata dalla frustrazione di non trovare dati onesti sulle pizzerie locali.
+      Niente stelle false, niente accordi pubblicitari — solo confronti reali.
+    </p>
+  </section>
+
+  <ChiSiamo />
+
+  <section class="cta-banner" style="margin-top:80px;">
+    <div>
+      <h2>Pronto a trovare la tua pizza?</h2>
+      <p>Esplora la mappa interattiva e confronta prezzi, qualità e rapporto Q/P di ogni pizzeria.</p>
+    </div>
+    <a href={`${base}#mappa`} class="btn btn-primary">Esplora la mappa →</a>
+  </section>
+</BaseLayout>

@@ -1,0 +1,102 @@
+---
+const { pizzerie } = Astro.props;
+const total = pizzerie.length;
+
+function stars(n: number) {
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+---
+<section class="pizzerie-section" id="pizzerie">
+  <div class="pizzerie-header">
+    <div>
+      <span class="eyebrow">Indice pizzerie</span>
+      <h2 style="font-family:'DM Serif Display',Georgia,serif;font-size:clamp(2rem,3vw,2.9rem);font-weight:400;color:var(--text);margin:14px 0 0;line-height:1.1;">
+        Pizzerie selezionate<br/>per Cosenza e Rende
+      </h2>
+    </div>
+    <span class="pizzerie-count">{total} locali · Aggiornato 2025</span>
+  </div>
+
+  <!-- Column headers -->
+  <div class="pizzerie-cols-header">
+    <span></span>
+    <span>Pizzeria</span>
+    <span>Qualità pizza</span>
+    <span>Q/P</span>
+    <span>Prezzo</span>
+    <span>Delivery</span>
+    <span>Zona</span>
+  </div>
+
+  <div class="pizzerie-index" id="pizzerie-index">
+    {pizzerie.slice(0, 12).map((p, i) => {
+      const zonaCls = p.location === 'Rende' ? 'badge-rende' : 'badge-cosenza';
+      return (
+        <article class="pizzeria-row">
+          <span class="pizzeria-num">{String(i + 1).padStart(2, '0')}</span>
+          <div class="pizzeria-info">
+            <h3>{p.name}</h3>
+            <p class="pizzeria-specialita">{p.specialita}</p>
+          </div>
+          <span class="pizzeria-stars stars-qualita">{stars(p.qualita)}</span>
+          <span class="pizzeria-stars stars-qp">{stars(p.qp)}</span>
+          <span class="pizzeria-prezzo">{p.prezzo}</span>
+          <span class={`pizzeria-delivery ${p.delivery ? 'delivery-yes' : 'delivery-no'}`}>
+            {p.delivery ? '✓' : '—'}
+          </span>
+          <span class={`pizzeria-badge ${zonaCls}`}>{p.location}</span>
+        </article>
+      );
+    })}
+  </div>
+
+  {pizzerie.length > 12 && (
+    <div class="pizzerie-toggle">
+      <button
+        class="btn btn-ghost"
+        id="show-more-btn"
+        data-all={JSON.stringify(pizzerie)}
+        data-shown="12"
+      >
+        Mostra tutte le {total} pizzerie
+      </button>
+    </div>
+  )}
+</section>
+
+<script type="module">
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+
+  const btn = document.getElementById('show-more-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const index = document.getElementById('pizzerie-index');
+      const all = JSON.parse(btn.dataset.all);
+      const shown = parseInt(btn.dataset.shown, 10);
+      const next = all.slice(shown);
+
+      next.forEach((p, i) => {
+        const num = shown + i + 1;
+        const zonaCls = p.location === 'Rende' ? 'badge-rende' : 'badge-cosenza';
+        const deliveryCls = p.delivery ? 'delivery-yes' : 'delivery-no';
+        const row = document.createElement('article');
+        row.className = 'pizzeria-row';
+        row.innerHTML = `
+          <span class="pizzeria-num">${String(num).padStart(2, '0')}</span>
+          <div class="pizzeria-info">
+            <h3>${p.name}</h3>
+            <p class="pizzeria-specialita">${p.specialita}</p>
+          </div>
+          <span class="pizzeria-stars stars-qualita">${stars(p.qualita)}</span>
+          <span class="pizzeria-stars stars-qp">${stars(p.qp)}</span>
+          <span class="pizzeria-prezzo">${p.prezzo}</span>
+          <span class="pizzeria-delivery ${deliveryCls}">${p.delivery ? '✓' : '—'}</span>
+          <span class="pizzeria-badge ${zonaCls}">${p.location}</span>
+        `;
+        index.appendChild(row);
+      });
+
+      btn.style.display = 'none';
+    });
+  }
+</script>
