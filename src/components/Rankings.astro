@@ -1,106 +1,200 @@
 ---
 const { pizzerie } = Astro.props;
 
-function parsePrice(s) {
-  return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0;
-}
+function parsePrice(s) { return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0; }
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
-// Classifica 1 — Prezzo Margherita (più economica prima), top 5
-const topMargherita = [...pizzerie]
-  .sort((a, b) => parsePrice(a.margherita) - parsePrice(b.margherita))
-  .slice(0, 5);
+const topQP       = [...pizzerie].sort((a, b) => b.qp - a.qp || b.qualita - a.qualita).slice(0, 8);
+const topPizza    = [...pizzerie].sort((a, b) => b.qualita - a.qualita || b.qp - a.qp).slice(0, 8);
+const topEvidenza = [...pizzerie].sort((a, b) => b.visite_settimana - a.visite_settimana).slice(0, 8);
+const topBudget   = [...pizzerie].sort((a, b) => parsePrice(a.margherita) - parsePrice(b.margherita)).slice(0, 8);
+const medal = ['🥇', '🥈', '🥉', '4°', '5°', '6°', '7°', '8°'];
 
-// Classifica 2 — Prezzo medio Pizze Classiche (più economica prima), top 5
-const topClassiche = [...pizzerie]
-  .sort((a, b) => parsePrice(a.prezzoClassico) - parsePrice(b.prezzoClassico))
-  .slice(0, 5);
-
-// Classifica 3 — Q/P (migliore prima, tiebreaker qualita), top 5
-const topQP = [...pizzerie]
-  .sort((a, b) => b.qp - a.qp || b.qualita - a.qualita)
-  .slice(0, 5);
-
-const medal = ['🥇', '🥈', '🥉', '4°', '5°'];
+function detail(p) {
+  return {
+    name: p.name, location: p.location, zona: p.zona, address: p.address,
+    margherita: p.margherita, prezzoClassico: p.prezzoClassico,
+    qualita: p.qualita, qp: p.qp, specialita: p.specialita, orari: p.orari,
+    phone: p.phone, coords: p.coords,
+    visite_settimana: p.visite_settimana,
+  };
+}
 ---
 
 <section class="rankings-section" id="classifiche">
   <div class="rankings-header">
     <div>
       <span class="eyebrow">Classifiche</span>
-      <h2 class="rankings-title">Le migliori pizzerie<br/>a Cosenza e Rende</h2>
+      <h2 class="rankings-title">Le migliori pizzerie<br/>su {pizzerie.length}+ locali verificati</h2>
     </div>
-    <p class="rankings-sub">Ordinamento automatico sui dati reali. Nessuna pubblicità, nessun accordo commerciale.</p>
+    <p class="rankings-sub">Ordinamento automatico sui dati. Clicca una riga per dettagli, recensioni e confronto.</p>
   </div>
 
   <div class="rankings-tabs" id="rankings-tabs">
-    <button class="rtab rtab-active" data-tab="margherita">🍕 Prezzo Margherita</button>
-    <button class="rtab" data-tab="classiche">🍕 Pizze Classiche</button>
-    <button class="rtab" data-tab="qp">⭐ Q/P</button>
+    <button class="rtab rtab-active" data-tab="qp">⭐ Miglior Q/P</button>
+    <button class="rtab" data-tab="pizza">🍕 Miglior Pizza</button>
+    <button class="rtab" data-tab="evidenza">🔥 In evidenza</button>
+    <button class="rtab" data-tab="budget">💰 Budget</button>
   </div>
 
-  <!-- Classifica Margherita -->
-  <div class="rankings-panel" id="panel-margherita">
-    <div class="rankings-panel-note">Dal prezzo più basso al più alto</div>
-    {topMargherita.map((p, i) => (
-      <div class="rank-row">
-        <span class="rank-medal">{medal[i]}</span>
-        <div class="rank-info">
-          <span class="rank-name">{p.name}</span>
-          <span class="rank-loc">{p.location}</span>
-        </div>
-        <div class="rank-price-tag rank-price-green">{p.margherita}</div>
-        <span class="rank-prezzo">{p.prezzo}</span>
-        {p.delivery && <span class="rank-badge-delivery">✓ Delivery</span>}
-      </div>
-    ))}
-  </div>
-
-  <!-- Classifica Pizze Classiche -->
-  <div class="rankings-panel" id="panel-classiche" style="display:none;">
-    <div class="rankings-panel-note">Media diavola · capricciosa · 4 stagioni · 4 formaggi · prosciutto · tonno</div>
-    {topClassiche.map((p, i) => (
-      <div class="rank-row">
-        <span class="rank-medal">{medal[i]}</span>
-        <div class="rank-info">
-          <span class="rank-name">{p.name}</span>
-          <span class="rank-loc">{p.location}</span>
-        </div>
-        <div class="rank-price-tag rank-price-green">{p.prezzoClassico}</div>
-        <span class="rank-prezzo">{p.prezzo}</span>
-        {p.delivery && <span class="rank-badge-delivery">✓ Delivery</span>}
-      </div>
-    ))}
-  </div>
-
-  <!-- Classifica Q/P -->
-  <div class="rankings-panel" id="panel-qp" style="display:none;">
-    <div class="rankings-panel-note">Formula: Q/P = qualità ÷ fascia prezzo × 1.3 (scala 1–5 stelle)</div>
+  <!-- Q/P -->
+  <div class="rankings-panel" id="panel-qp">
+    <div class="rankings-panel-note">Formula: Q/P = round((qualità ÷ peso fascia) × 1,3). Top 8 sui dati attuali.</div>
     {topQP.map((p, i) => (
-      <div class="rank-row">
-        <span class="rank-medal">{medal[i]}</span>
-        <div class="rank-info">
-          <span class="rank-name">{p.name}</span>
-          <span class="rank-loc">{p.location}</span>
+      <div class="rank-row rank-row-clickable" data-pizzeria={p.name} data-detail={JSON.stringify(detail(p))}>
+        <div class="rank-row-summary">
+          <span class="rank-medal">{medal[i]}</span>
+          <div class="rank-info">
+            <span class="rank-name">{p.name}</span>
+            <span class="rank-loc">{p.location} · {p.zona}</span>
+          </div>
+          <div class="rank-stars" style="color:var(--green);">{stars(p.qp)}</div>
+          <span class="rank-prezzo">{p.prezzo}</span>
+          <span class="rank-chevron" aria-hidden="true">▾</span>
         </div>
-        <div class="rank-stars" style="color:#3A9154;">{stars(p.qp)}</div>
-        <span class="rank-prezzo">{p.prezzo}</span>
-        {p.delivery && <span class="rank-badge-delivery">✓ Delivery</span>}
+      </div>
+    ))}
+  </div>
+
+  <!-- Miglior Pizza -->
+  <div class="rankings-panel" id="panel-pizza" style="display:none;">
+    <div class="rankings-panel-note">Qualità della pizza: impasto, materie prime, tecnica (scala 1–5★)</div>
+    {topPizza.map((p, i) => (
+      <div class="rank-row rank-row-clickable" data-pizzeria={p.name} data-detail={JSON.stringify(detail(p))}>
+        <div class="rank-row-summary">
+          <span class="rank-medal">{medal[i]}</span>
+          <div class="rank-info">
+            <span class="rank-name">{p.name}</span>
+            <span class="rank-loc">{p.location} · {p.zona}</span>
+          </div>
+          <div class="rank-stars" style="color:var(--gold);">{stars(p.qualita)}</div>
+          <span class="rank-prezzo">{p.prezzo}</span>
+          <span class="rank-chevron" aria-hidden="true">▾</span>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- In evidenza -->
+  <div class="rankings-panel" id="panel-evidenza" style="display:none;">
+    <div class="rankings-panel-note">Volume visite ultima settimana — aggiornato ogni domenica</div>
+    {topEvidenza.map((p, i) => (
+      <div class="rank-row rank-row-clickable" data-pizzeria={p.name} data-detail={JSON.stringify(detail(p))}>
+        <div class="rank-row-summary">
+          <span class="rank-medal">{medal[i]}</span>
+          <div class="rank-info">
+            <span class="rank-name">{p.name}</span>
+            <span class="rank-loc">{p.location} · {p.zona}</span>
+          </div>
+          <div class="rank-evidenza-count">
+            <span class="ev-num">{p.visite_settimana}</span>
+            <span class="ev-lab">visite/7g</span>
+          </div>
+          <span class="rank-prezzo">{p.prezzo}</span>
+          <span class="rank-chevron" aria-hidden="true">▾</span>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- Budget -->
+  <div class="rankings-panel" id="panel-budget" style="display:none;">
+    <div class="rankings-panel-note">Margherita più economica — utile per studenti e budget contenuti</div>
+    {topBudget.map((p, i) => (
+      <div class="rank-row rank-row-clickable" data-pizzeria={p.name} data-detail={JSON.stringify(detail(p))}>
+        <div class="rank-row-summary">
+          <span class="rank-medal">{medal[i]}</span>
+          <div class="rank-info">
+            <span class="rank-name">{p.name}</span>
+            <span class="rank-loc">{p.location} · {p.zona}</span>
+          </div>
+          <span class="rank-price-tag rank-price-green">{p.margherita}</span>
+          <span class="rank-prezzo">{p.prezzo}</span>
+          <span class="rank-chevron" aria-hidden="true">▾</span>
+        </div>
       </div>
     ))}
   </div>
 </section>
 
 <script type="module">
+  // Tabs
   const tabs   = document.querySelectorAll('.rtab');
   const panels = document.querySelectorAll('.rankings-panel');
-
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       tabs.forEach(t => t.classList.remove('rtab-active'));
       tab.classList.add('rtab-active');
       const active = tab.dataset.tab;
       panels.forEach(p => { p.style.display = p.id === `panel-${active}` ? 'block' : 'none'; });
+      document.querySelectorAll('.rank-row-clickable.is-open').forEach(r => {
+        r.classList.remove('is-open');
+        r.querySelector('.rank-row-detail')?.remove();
+      });
     });
+  });
+
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+  function renderDetail(d) {
+    const addr = d.address ? `<div class="rd-addr">📍 ${d.address}</div>` : '';
+    const tel  = d.phone ? `tel:${d.phone.replace(/[^+\d]/g,'')}` : null;
+    const dir  = `https://www.google.com/maps/dir/?api=1&destination=${d.coords[0]},${d.coords[1]}`;
+    return `
+      <div class="rd-grid">
+        ${addr}
+        <div class="rd-stats">
+          <div class="rd-stat"><span class="rd-key">🍕 Margherita</span><span class="rd-val rd-val--price">${d.margherita || '—'}</span></div>
+          <div class="rd-stat"><span class="rd-key">🍕 Classiche (media)</span><span class="rd-val rd-val--price">${d.prezzoClassico || '—'}</span></div>
+          <div class="rd-stat"><span class="rd-key">Qualità pizza</span><span class="rd-val rd-val--gold">${stars(d.qualita)}</span></div>
+          <div class="rd-stat"><span class="rd-key">Q/P</span><span class="rd-val rd-val--green">${stars(d.qp)}</span></div>
+          <div class="rd-stat"><span class="rd-key">Specialità</span><span class="rd-val">${d.specialita || '—'}</span></div>
+          <div class="rd-stat"><span class="rd-key">🕐 Orari</span><span class="rd-val">${d.orari || '—'}</span></div>
+        </div>
+        <div class="rd-actions">
+          <button type="button" class="btn btn-secondary rd-focus-map" data-name="${esc(d.name)}">Apri sulla mappa →</button>
+          <a href="${dir}" target="_blank" rel="noopener" class="btn btn-ghost">🧭 Indicazioni</a>
+          ${tel ? `<a href="${tel}" class="btn btn-primary">📞 Prenota</a>` : ''}
+          <button type="button" class="btn btn-ghost rd-menu" data-name="${esc(d.name)}">📋 Vedi menu</button>
+          <button type="button" class="btn btn-ghost rd-reviews" data-name="${esc(d.name)}">💬 Leggi recensioni</button>
+          <button type="button" class="btn btn-ghost rd-compare" data-name="${esc(d.name)}">↔ Confronta</button>
+        </div>
+      </div>`;
+  }
+
+  // Row click → expand
+  document.querySelectorAll('.rank-row-clickable').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.rd-focus-map, .rd-reviews, .rd-compare, .rd-menu, .rd-actions a')) return;
+      const isOpen = row.classList.contains('is-open');
+      const panel = row.closest('.rankings-panel');
+      panel.querySelectorAll('.rank-row-clickable.is-open').forEach(r => {
+        if (r !== row) { r.classList.remove('is-open'); r.querySelector('.rank-row-detail')?.remove(); }
+      });
+      if (isOpen) {
+        row.classList.remove('is-open');
+        row.querySelector('.rank-row-detail')?.remove();
+        return;
+      }
+      const d = JSON.parse(row.dataset.detail);
+      const wrap = document.createElement('div');
+      wrap.className = 'rank-row-detail';
+      wrap.innerHTML = renderDetail(d);
+      row.appendChild(wrap);
+      row.classList.add('is-open');
+    });
+  });
+
+  // Action delegations
+  document.addEventListener('click', (e) => {
+    const focusBtn = e.target.closest('.rd-focus-map');
+    if (focusBtn) { e.stopPropagation(); window.PizzAIMap?.focus(focusBtn.dataset.name); return; }
+    const rvBtn = e.target.closest('.rd-reviews');
+    if (rvBtn) { e.stopPropagation(); window.PizzAIReviews?.open(rvBtn.dataset.name); return; }
+    const cmpBtn = e.target.closest('.rd-compare');
+    if (cmpBtn) { e.stopPropagation(); window.PizzAICompare?.add(cmpBtn.dataset.name); return; }
+    const mnBtn = e.target.closest('.rd-menu');
+    if (mnBtn) { e.stopPropagation(); window.PizzAIMenu?.open(mnBtn.dataset.name); return; }
   });
 </script>

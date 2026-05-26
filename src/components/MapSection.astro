@@ -1,5 +1,5 @@
 ---
-const { pizzerie } = Astro.props;
+const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','€€€'] } = Astro.props;
 ---
 
 <section class="map-section" id="mappa">
@@ -8,13 +8,21 @@ const { pizzerie } = Astro.props;
       <span class="eyebrow">Mappa interattiva</span>
       <h2 class="map-section-title">Trova la pizzeria vicino a te</h2>
     </div>
-    <p class="map-section-sub">Clicca su un pin per prezzi reali e qualità. Filtra per zona, tipo o fascia prezzo.</p>
+    <p class="map-section-sub">{pizzerie.length} pizzerie verificate. Filtra per zona, tipologia o fascia, e regola la soglia con lo slider multifunzione.</p>
   </div>
 
   <div class="map-card" id="map-card">
-    <!-- Floating filter overlay -->
-    <div class="map-overlay">
+    <!-- Compact toolbar (top-left): search · Filtri · Reset · Metric slider -->
+    <aside class="map-overlay" id="map-overlay" aria-label="Toolbar mappa">
       <div class="map-overlay-card">
+
+        <header class="overlay-header">
+          <span class="overlay-eyebrow">Ricerca &amp; filtri</span>
+          <button type="button" class="reset-filters" id="reset-filters" title="Resetta tutti i filtri">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            Reset
+          </button>
+        </header>
 
         <!-- Search -->
         <form class="map-search" id="map-search-form" onsubmit="event.preventDefault()">
@@ -24,65 +32,128 @@ const { pizzerie } = Astro.props;
             placeholder="Cerca pizzeria, zona, specialità…"
             autocomplete="off"
           />
-          <button type="submit" class="btn btn-primary" style="padding:10px 14px;flex-shrink:0;">→</button>
         </form>
 
-        <!-- Filter chips -->
-        <div class="map-chips" id="map-chips">
-          <button class="chip chip-active" data-filter="all">Tutte</button>
-          <button class="chip" data-filter="delivery">✓ Delivery</button>
-          <button class="chip" data-filter="napoletana">Napoletana</button>
-          <button class="chip" data-filter="gourmet">Gourmet</button>
-          <button class="chip" data-filter="euro1">Solo €</button>
-          <button class="chip" data-filter="rende">Rende</button>
+        <!-- Single Filtri button — opens dropdown panel -->
+        <div class="filter-trigger-row">
+          <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-panel">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+            Filtri
+            <span class="filter-counter" id="filter-counter" hidden>0</span>
+          </button>
+          <span class="filter-result-inline" id="filter-result-inline">{pizzerie.length} pizzerie</span>
         </div>
 
-        <!-- Sliders -->
-        <div class="map-sliders">
-          <div class="slider-row">
+        <!-- Multifunction metric selector + slider (stays visible) -->
+        <div class="filter-multi" role="group" aria-label="Filtra per metrica">
+          <div class="filter-multi-tabs" id="metric-tabs">
+            <button type="button" class="metric-tab metric-tab-active" data-metric="margherita">Margherita</button>
+            <button type="button" class="metric-tab" data-metric="classiche">Classiche</button>
+            <button type="button" class="metric-tab" data-metric="qp">Q/P</button>
+          </div>
+          <div class="filter-multi-body">
             <div class="slider-label-row">
-              <span class="slider-label">🍕 Margherita max</span>
-              <span class="slider-value" id="slider-price-val">€7,50</span>
+              <span class="slider-label" id="metric-label">Margherita ≤</span>
+              <span class="slider-value" id="metric-value">€9,00</span>
             </div>
             <input
               type="range"
-              id="slider-price"
+              id="metric-slider"
               class="range-slider"
-              min="3.5" max="7.5" step="0.5" value="7.5"
+              min="3.5" max="9.0" step="0.5" value="9.0"
+              aria-label="Soglia metrica"
             />
-            <div class="slider-minmax"><span>€3,50</span><span>€7,50</span></div>
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-label-row">
-              <span class="slider-label">⭐ Q/P minimo</span>
-              <span class="slider-value" id="slider-qp-val">1★</span>
-            </div>
-            <input
-              type="range"
-              id="slider-qp"
-              class="range-slider"
-              min="1" max="5" step="1" value="1"
-            />
-            <div class="slider-minmax"><span>1★</span><span>5★</span></div>
+            <div class="slider-minmax" id="metric-minmax"><span>€3,50</span><span>€9,00</span></div>
           </div>
         </div>
+      </div>
+    </aside>
 
-        <!-- Legend -->
-        <div class="map-legend">
-          <span class="legend-dot" style="background:#3A9154;"></span><span>€</span>
-          <span class="legend-dot" style="background:#E0B55E;"></span><span>€€</span>
-          <span class="legend-dot" style="background:#C8382A;"></span><span>€€€</span>
-        </div>
+    <!-- Filtri dropdown panel — anchored to the trigger -->
+    <div class="filter-panel" id="filter-panel" role="dialog" aria-label="Filtri" hidden>
+      <div class="filter-panel-inner">
+        <header class="filter-panel-header">
+          <strong>Filtri</strong>
+          <button type="button" class="filter-panel-close" id="filter-panel-close" aria-label="Chiudi">✕</button>
+        </header>
+
+        <section class="filter-group">
+          <h4>Città</h4>
+          <div class="filter-chips" data-group="city">
+            {cities.map((c) => (
+              <button type="button" class="fchip" data-filter-value={c}>{c}</button>
+            ))}
+          </div>
+        </section>
+
+        <section class="filter-group">
+          <h4>Zona</h4>
+          <div class="filter-chips" data-group="zona">
+            {zones.map((z) => (
+              <button type="button" class="fchip" data-filter-value={z}>{z}</button>
+            ))}
+          </div>
+        </section>
+
+        <section class="filter-group">
+          <h4>Tipologia</h4>
+          <div class="filter-chips" data-group="tipo">
+            {types.map((t) => (
+              <button type="button" class="fchip" data-filter-value={t}>{t}</button>
+            ))}
+          </div>
+        </section>
+
+        <section class="filter-group">
+          <h4>Fascia prezzo</h4>
+          <div class="filter-chips" data-group="fascia">
+            {fasce.map((f) => (
+              <button type="button" class="fchip" data-filter-value={f}>{f}</button>
+            ))}
+          </div>
+        </section>
+
+        <footer class="filter-panel-footer">
+          <button type="button" class="btn btn-ghost" id="filter-panel-reset">Resetta</button>
+          <button type="button" class="btn btn-primary" id="filter-panel-apply">Applica</button>
+        </footer>
       </div>
     </div>
 
-    <!-- Result count -->
-    <div class="map-result-badge" id="map-result-badge" style="display:none;">
-      <span id="map-result-count">0</span> pizzerie
-    </div>
-
     <div id="leaflet-map"></div>
+  </div>
+
+  <!-- Reviews modal — opened from popup or rankings detail -->
+  <div class="modal-overlay" id="reviews-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reviews-modal-title">
+      <header class="modal-head">
+        <h3 id="reviews-modal-title">Recensioni</h3>
+        <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+      </header>
+      <div class="modal-body" id="reviews-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Menu modal — opened from popup or rankings detail -->
+  <div class="modal-overlay" id="menu-modal" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+      <header class="modal-head">
+        <h3 id="menu-modal-title">Menu</h3>
+        <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+      </header>
+      <div class="modal-body" id="menu-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Comparison modal — opened from CompareBar -->
+  <div class="modal-overlay" id="compare-modal" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+      <header class="modal-head">
+        <h3 id="compare-modal-title">Confronto pizzerie</h3>
+        <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+      </header>
+      <div class="modal-body" id="compare-modal-body"></div>
+    </div>
   </div>
 </section>
 
@@ -92,13 +163,11 @@ const { pizzerie } = Astro.props;
 <script type="module">
   function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
   function parsePrice(s) { return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0; }
-
   function markerColor(prezzo) {
     if (prezzo === '€€€') return '#C8382A';
     if (prezzo === '€€')  return '#E0B55E';
     return '#3A9154';
   }
-
   function buildIcon(prezzo) {
     const c = markerColor(prezzo);
     return window.L.divIcon({
@@ -107,51 +176,60 @@ const { pizzerie } = Astro.props;
       iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -12],
     });
   }
+  function telHref(phone) { if (!phone) return null; return 'tel:' + phone.replace(/[^+\d]/g, ''); }
+  function mapsHref(lat, lng) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
+  function escapeAttr(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
   function buildPopup(p) {
-    const deliveryBadge = p.delivery
-      ? `<span style="background:rgba(58,145,84,.2);color:#3A9154;border:1px solid rgba(58,145,84,.35);padding:2px 9px;border-radius:999px;font-size:.7rem;font-weight:700;">✓ Delivery</span>`
-      : `<span style="background:rgba(200,56,42,.12);color:#C8382A;border:1px solid rgba(200,56,42,.25);padding:2px 9px;border-radius:999px;font-size:.7rem;">Solo locale</span>`;
-
-    const addrLine  = p.address  ? `<div style="font-size:.72rem;color:#8A7A65;margin-bottom:3px;">📍 ${p.address}</div>` : '';
-    const phoneLine = p.phone    ? `<div style="font-size:.72rem;color:#8A7A65;margin-bottom:10px;">📞 ${p.phone}</div>` : '';
-
-    const margRow   = p.margherita    ? `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(212,168,83,.1);"><span style="font-size:.74rem;color:#8A7A65;">🍕 Margherita</span><span style="font-size:.8rem;color:#E0B55E;font-weight:700;">${p.margherita}</span></div>` : '';
-    const classRow  = p.prezzoClassico ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="font-size:.74rem;color:#8A7A65;">🍕 Classiche (media)</span><span style="font-size:.8rem;color:#E0B55E;font-weight:700;">${p.prezzoClassico}</span></div>` : '';
+    const addr = p.address ? `<div class="pp-addr">📍 ${p.address}</div>` : '';
+    const margRow  = p.margherita    ? `<div class="pp-row"><span class="pp-key">🍕 Margherita</span><span class="pp-val pp-val--price">${p.margherita}</span></div>` : '';
+    const classRow = p.prezzoClassico ? `<div class="pp-row"><span class="pp-key">🍕 Classiche (media)</span><span class="pp-val pp-val--price">${p.prezzoClassico}</span></div>` : '';
+    const tel = telHref(p.phone);
+    const directions = mapsHref(p.coords[0], p.coords[1]);
+    const nameAttr = escapeAttr(p.name);
 
     return `
-      <div style="font-family:'Inter',system-ui,sans-serif;line-height:1.5;min-width:252px;max-width:280px;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
-          <strong style="font-size:.93rem;color:#EDE3CC;line-height:1.25;">${p.name}</strong>
-          <span style="font-size:1rem;font-weight:700;color:#E0B55E;flex-shrink:0;">${p.prezzo}</span>
+      <div class="pp">
+        <div class="pp-head">
+          <strong class="pp-name">${p.name}</strong>
+          <span class="pp-tier">${p.prezzo}</span>
         </div>
-        <div style="font-size:.68rem;color:#E0B55E;text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px;">${p.location}</div>
-        ${addrLine}${phoneLine}
-        <div style="background:rgba(212,168,83,.07);border:1px solid rgba(212,168,83,.13);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div class="pp-loc">${p.location} · ${p.zona}</div>
+        ${addr}
+        <div class="pp-box">
           ${margRow}${classRow}
-          <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid rgba(212,168,83,.1);margin-top:4px;">
-            <span style="font-size:.74rem;color:#8A7A65;">Qualità pizza</span>
-            <span style="font-size:.74rem;color:#E0B55E;">${stars(p.qualita)}</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0;">
-            <span style="font-size:.74rem;color:#8A7A65;">Q/P</span>
-            <span style="font-size:.74rem;color:#3A9154;">${stars(p.qp)}</span>
-          </div>
+          <div class="pp-row pp-row--divider"><span class="pp-key">Qualità pizza</span><span class="pp-val pp-val--gold">${stars(p.qualita)}</span></div>
+          <div class="pp-row"><span class="pp-key">Q/P</span><span class="pp-val pp-val--green">${stars(p.qp)}</span></div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
-          ${deliveryBadge}
-          <span style="background:rgba(212,168,83,.1);color:#E0B55E;border:1px solid rgba(212,168,83,.2);padding:2px 8px;border-radius:999px;font-size:.68rem;">${p.specialita}</span>
+        <div class="pp-row pp-row--time">
+          <span class="pp-key">🕐 Orari</span>
+          <span class="pp-val pp-val--time">${p.orari || '—'}</span>
         </div>
-        <div style="font-size:.7rem;color:#5C4E3C;">🕐 ${p.orari}</div>
+        <div class="pp-cta-group">
+          <a href="${directions}" target="_blank" rel="noopener" class="pp-cta pp-cta--ghost">🧭 Indicazioni</a>
+          ${tel ? `<a href="${tel}" class="pp-cta pp-cta--primary">📞 Prenota</a>` : ''}
+        </div>
+        <div class="pp-cta-group pp-cta-group--secondary">
+          <button type="button" class="pp-cta pp-cta--secondary" data-action="menu" data-name="${nameAttr}">📋 Vedi menu</button>
+          <button type="button" class="pp-cta pp-cta--secondary" data-action="reviews" data-name="${nameAttr}">💬 Recensioni</button>
+          <button type="button" class="pp-cta pp-cta--secondary" data-action="compare" data-name="${nameAttr}">↔ Confronta</button>
+        </div>
       </div>`;
   }
 
+  // ── State ──
   let mapInstance  = null;
   let allMarkers   = [];
-  let activeFilter = 'all';
   let activeSearch = '';
-  let maxPrice     = 7.5;
-  let minQP        = 1;
+  let activeFilters = { city: new Set(), zona: new Set(), tipo: new Set(), fascia: new Set() };
+
+  const METRIC_CONFIG = {
+    margherita: { label: 'Margherita ≤', min: 3.5, max: 9.0, step: 0.5, default: 9.0, direction: 'max', format: v => '€' + v.toFixed(2).replace('.', ','), fmtMin: '€3,50', fmtMax: '€9,00', field: 'margherita', parse: parsePrice },
+    classiche:  { label: 'Classiche ≤', min: 5.0, max: 12.0, step: 0.5, default: 12.0, direction: 'max', format: v => '€' + v.toFixed(2).replace('.', ','), fmtMin: '€5,00', fmtMax: '€12,00', field: 'prezzoClassico', parse: parsePrice },
+    qp:         { label: 'Q/P ≥', min: 1, max: 5, step: 1, default: 1, direction: 'min', format: v => v + '★', fmtMin: '1★', fmtMax: '5★', field: 'qp', parse: x => x },
+  };
+  let activeMetric = 'margherita';
+  let metricValue  = METRIC_CONFIG.margherita.default;
 
   function initMap() {
     if (!window.L) { setTimeout(initMap, 120); return; }
@@ -162,7 +240,7 @@ const { pizzerie } = Astro.props;
 
     mapInstance = window.L.map('leaflet-map', {
       zoomControl: false, scrollWheelZoom: true, attributionControl: false,
-    }).setView([39.315, 16.252], 13);
+    }).setView([39.320, 16.245], 12);
 
     window.L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
     window.L.control.attribution({ position: 'bottomright' })
@@ -174,84 +252,297 @@ const { pizzerie } = Astro.props;
     data.forEach((p) => {
       const marker = window.L.marker([p.coords[0], p.coords[1]], { icon: buildIcon(p.prezzo) })
         .addTo(mapInstance)
-        .bindPopup(buildPopup(p), { maxWidth: 300 });
+        // autoPan disabled — custom centring below gives a fully-visible popup
+        .bindPopup(buildPopup(p), { maxWidth: 340, autoPan: false, closeButton: true });
       allMarkers.push({ marker, data: p });
     });
-  }
 
-  function parseP(s) { return parseFloat((s || '0').replace('€', '').replace(',', '.')) || 0; }
+    // Ensure the popup is fully visible inside the map area, regardless of
+    // marker position. Uses DOM bounding boxes (not Leaflet container coords)
+    // so it works even when the popup is very tall.
+    // panBy([0, +n]) shifts geographic content UPWARD by n pixels.
+    function centerPopup(popup) {
+      // Wait for popup to fully render (CSS transitions, content height)
+      setTimeout(() => {
+        const popupEl = popup.getElement();
+        if (!popupEl) return;
+        const mapEl   = mapInstance.getContainer();
+        const mapRect = mapEl.getBoundingClientRect();
+        const popRect = popupEl.getBoundingClientRect();
+        const padding = 24;
+        const wantTop    = mapRect.top + padding;
+        const wantBottom = mapRect.bottom - padding;
+        const wantLeft   = mapRect.left + padding;
+        const wantRight  = mapRect.right - padding;
+        let panX = 0, panY = 0;
+        if (popRect.top < wantTop)          panY = -(wantTop - popRect.top);
+        else if (popRect.bottom > wantBottom) panY = popRect.bottom - wantBottom;
+        if (popRect.left < wantLeft)        panX = -(wantLeft - popRect.left);
+        else if (popRect.right > wantRight)   panX = popRect.right - wantRight;
+        if (Math.abs(panX) > 4 || Math.abs(panY) > 4) {
+          mapInstance.panBy([panX, panY], { animate: true, duration: 0.35, easeLinearity: 0.5 });
+        }
+      }, 60);
+    }
+
+    const mapCardEl = document.getElementById('map-card');
+    mapInstance.on('popupopen', (e) => {
+      mapCardEl?.classList.add('popup-open');
+      if (window.matchMedia('(max-width: 760px)').matches) collapseOverlay();
+      centerPopup(e.popup);
+      // wire popup buttons
+      const root = e.popup.getElement();
+      root?.querySelectorAll('[data-action="reviews"]').forEach(btn => {
+        btn.addEventListener('click', () => window.PizzAIReviews?.open(btn.dataset.name));
+      });
+      root?.querySelectorAll('[data-action="compare"]').forEach(btn => {
+        btn.addEventListener('click', () => window.PizzAICompare?.add(btn.dataset.name));
+      });
+      root?.querySelectorAll('[data-action="menu"]').forEach(btn => {
+        btn.addEventListener('click', () => window.PizzAIMenu?.open(btn.dataset.name));
+      });
+    });
+    mapInstance.on('popupclose', () => { mapCardEl?.classList.remove('popup-open'); });
+    // Re-center on resize (e.g. mobile keyboard) for the currently open popup
+    window.addEventListener('resize', () => {
+      const openPopup = mapInstance._popup;
+      if (openPopup && openPopup._source) centerPopup(openPopup);
+    });
+
+    window.PizzAIMap = {
+      focus: (name) => {
+        const found = allMarkers.find(({ data: p }) => p.name === name);
+        if (!found) return;
+        document.getElementById('mappa').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          mapInstance.setView([found.data.coords[0], found.data.coords[1]], 16, { animate: true });
+          found.marker.openPopup();
+        }, 600);
+      },
+      data: data,
+    };
+  }
 
   function filterMarkers() {
     let visible = 0;
+    const cfg = METRIC_CONFIG[activeMetric];
     allMarkers.forEach(({ marker, data: p }) => {
-      const f = activeFilter;
-      const matchFilter =
-        f === 'all' ||
-        (f === 'delivery'   && p.delivery) ||
-        (f === 'napoletana' && p.specialita.toLowerCase().includes('napoletan')) ||
-        (f === 'gourmet'    && p.specialita.toLowerCase().includes('gourmet')) ||
-        (f === 'euro1'      && p.prezzo === '€') ||
-        (f === 'rende'      && p.location === 'Rende');
-      const matchSearch  = !activeSearch || [p.name, p.specialita, p.location, p.description]
-        .some(s => s.toLowerCase().includes(activeSearch));
-      const matchPrice   = parseP(p.margherita) <= maxPrice;
-      const matchQP      = p.qp >= minQP;
+      const matchCity   = activeFilters.city.size   === 0 || activeFilters.city.has(p.location);
+      const matchZona   = activeFilters.zona.size   === 0 || activeFilters.zona.has(p.zona);
+      const matchTipo   = activeFilters.tipo.size   === 0 || activeFilters.tipo.has(p.tipo);
+      const matchFascia = activeFilters.fascia.size === 0 || activeFilters.fascia.has(p.prezzo);
+      const haystack    = [p.name, p.zona, p.specialita, p.location, p.tipo, p.address].join(' ').toLowerCase();
+      const matchSearch = !activeSearch || haystack.includes(activeSearch);
+      const value = cfg.parse(p[cfg.field]);
+      const matchMetric = cfg.direction === 'max' ? value <= metricValue : value >= metricValue;
 
-      if (matchFilter && matchSearch && matchPrice && matchQP) {
+      if (matchCity && matchZona && matchTipo && matchFascia && matchSearch && matchMetric) {
         if (!mapInstance.hasLayer(marker)) marker.addTo(mapInstance);
         visible++;
       } else {
         if (mapInstance.hasLayer(marker)) mapInstance.removeLayer(marker);
       }
     });
-
-    const badge = document.getElementById('map-result-badge');
-    document.getElementById('map-result-count').textContent = visible;
-    const isFiltered = activeFilter !== 'all' || activeSearch || maxPrice < 7.5 || minQP > 1;
-    badge.style.display = isFiltered ? 'flex' : 'none';
+    document.getElementById('filter-result-inline').textContent = visible + ' pizzerie';
+    const total = Object.values(activeFilters).reduce((acc, s) => acc + s.size, 0);
+    const counter = document.getElementById('filter-counter');
+    if (total > 0) { counter.hidden = false; counter.textContent = total; }
+    else counter.hidden = true;
   }
 
-  // Chips
-  document.querySelectorAll('.chip').forEach((chip) => {
+  // ── Filtri panel open/close ──
+  const filterTrigger    = document.getElementById('filter-trigger');
+  const filterPanel      = document.getElementById('filter-panel');
+  const filterPanelClose = document.getElementById('filter-panel-close');
+  filterTrigger.addEventListener('click', () => {
+    const expanded = filterTrigger.getAttribute('aria-expanded') === 'true';
+    if (expanded) { filterPanel.hidden = true; filterTrigger.setAttribute('aria-expanded','false'); }
+    else { filterPanel.hidden = false; filterTrigger.setAttribute('aria-expanded','true'); }
+  });
+  filterPanelClose.addEventListener('click', () => { filterPanel.hidden = true; filterTrigger.setAttribute('aria-expanded','false'); });
+  // Click outside panel closes it
+  document.addEventListener('click', (e) => {
+    if (filterPanel.hidden) return;
+    if (filterPanel.contains(e.target) || filterTrigger.contains(e.target)) return;
+    filterPanel.hidden = true; filterTrigger.setAttribute('aria-expanded','false');
+  });
+
+  // ── Filter chips inside panel (multi-select per group) ──
+  document.querySelectorAll('.filter-chips .fchip').forEach(chip => {
     chip.addEventListener('click', () => {
-      document.querySelectorAll('.chip').forEach(c => c.classList.remove('chip-active'));
-      chip.classList.add('chip-active');
-      activeFilter = chip.dataset.filter;
+      const group = chip.parentElement.dataset.group;
+      const value = chip.dataset.filterValue;
+      if (chip.classList.contains('fchip-active')) {
+        chip.classList.remove('fchip-active');
+        activeFilters[group].delete(value);
+      } else {
+        chip.classList.add('fchip-active');
+        activeFilters[group].add(value);
+      }
       filterMarkers();
     });
   });
 
-  // Search
+  document.getElementById('filter-panel-reset').addEventListener('click', () => {
+    Object.values(activeFilters).forEach(s => s.clear());
+    document.querySelectorAll('.filter-chips .fchip-active').forEach(c => c.classList.remove('fchip-active'));
+    filterMarkers();
+  });
+  document.getElementById('filter-panel-apply').addEventListener('click', () => {
+    filterPanel.hidden = true; filterTrigger.setAttribute('aria-expanded','false');
+  });
+
+  // ── Search ──
   const searchInput = document.getElementById('map-search-input');
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      activeSearch = searchInput.value.toLowerCase().trim();
-      filterMarkers();
-    });
-  }
+  searchInput.addEventListener('input', () => {
+    activeSearch = searchInput.value.toLowerCase().trim();
+    filterMarkers();
+  });
 
-  // Slider — prezzo
-  const sliderPrice    = document.getElementById('slider-price');
-  const sliderPriceVal = document.getElementById('slider-price-val');
-  if (sliderPrice) {
-    sliderPrice.addEventListener('input', () => {
-      maxPrice = parseFloat(sliderPrice.value);
-      sliderPriceVal.textContent = '€' + maxPrice.toFixed(2).replace('.', ',');
-      filterMarkers();
-    });
-  }
+  // ── Metric tabs + slider ──
+  const metricTabs = document.querySelectorAll('.metric-tab');
+  const sliderEl   = document.getElementById('metric-slider');
+  const valueEl    = document.getElementById('metric-value');
+  const labelEl    = document.getElementById('metric-label');
+  const minmaxEl   = document.getElementById('metric-minmax');
 
-  // Slider — Q/P
-  const sliderQP    = document.getElementById('slider-qp');
-  const sliderQPVal = document.getElementById('slider-qp-val');
-  if (sliderQP) {
-    sliderQP.addEventListener('input', () => {
-      minQP = parseInt(sliderQP.value, 10);
-      sliderQPVal.textContent = minQP + '★';
+  function applyMetricConfig(metric) {
+    const cfg = METRIC_CONFIG[metric];
+    sliderEl.min   = cfg.min;
+    sliderEl.max   = cfg.max;
+    sliderEl.step  = cfg.step;
+    sliderEl.value = cfg.default;
+    metricValue    = cfg.default;
+    labelEl.textContent = cfg.label;
+    valueEl.textContent = cfg.format(cfg.default);
+    minmaxEl.innerHTML  = `<span>${cfg.fmtMin}</span><span>${cfg.fmtMax}</span>`;
+  }
+  metricTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      metricTabs.forEach(t => t.classList.remove('metric-tab-active'));
+      tab.classList.add('metric-tab-active');
+      activeMetric = tab.dataset.metric;
+      applyMetricConfig(activeMetric);
       filterMarkers();
     });
-  }
+  });
+  sliderEl.addEventListener('input', () => {
+    metricValue = parseFloat(sliderEl.value);
+    valueEl.textContent = METRIC_CONFIG[activeMetric].format(metricValue);
+    filterMarkers();
+  });
+
+  // ── Global Reset ──
+  document.getElementById('reset-filters').addEventListener('click', () => {
+    Object.values(activeFilters).forEach(s => s.clear());
+    document.querySelectorAll('.filter-chips .fchip-active').forEach(c => c.classList.remove('fchip-active'));
+    searchInput.value = ''; activeSearch = '';
+    metricTabs.forEach(t => t.classList.remove('metric-tab-active'));
+    document.querySelector('.metric-tab[data-metric="margherita"]').classList.add('metric-tab-active');
+    activeMetric = 'margherita';
+    applyMetricConfig('margherita');
+    filterMarkers();
+  });
+
+  // ── Mobile overlay collapse (the .filter-trigger row stays visible, the rest collapses on popup) ──
+  const overlay = document.getElementById('map-overlay');
+  function collapseOverlay() { overlay.classList.add('is-collapsed'); }
+  function expandOverlay()   { overlay.classList.remove('is-collapsed'); }
+  if (window.matchMedia('(max-width: 760px)').matches) collapseOverlay();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMap);
   else initMap();
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Modal infrastructure (reviews + compare share this)
+  // ─────────────────────────────────────────────────────────────────────────
+  function openModal(id) { const m = document.getElementById(id); if (m) m.hidden = false; }
+  function closeModal(id) { const m = document.getElementById(id); if (m) m.hidden = true; }
+  document.querySelectorAll('[data-close-modal]').forEach(b => {
+    b.addEventListener('click', () => {
+      const overlay = b.closest('.modal-overlay');
+      if (overlay) overlay.hidden = true;
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.hidden = true);
+  });
+
+  // ── Reviews API ──
+  window.PizzAIReviews = {
+    open(name) {
+      const p = (window.PizzAIMap?.data || []).find(x => x.name === name);
+      if (!p) return;
+      document.getElementById('reviews-modal-title').textContent = 'Recensioni · ' + p.name;
+      const body = document.getElementById('reviews-modal-body');
+      body.innerHTML = (p.reviews || []).map(r => `
+        <article class="rv-card">
+          <header class="rv-head">
+            <div class="rv-avatar">${(r.author || '?').charAt(0)}</div>
+            <div class="rv-meta">
+              <div class="rv-author">${r.author}</div>
+              <div class="rv-zone">${p.location} · ${p.zona}</div>
+            </div>
+            <div class="rv-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+          </header>
+          <p class="rv-text">"${r.text}"</p>
+        </article>
+      `).join('') + `
+        <div class="rv-note">
+          Le recensioni mostrate sintetizzano le caratteristiche oggettive del locale (qualità, fascia di prezzo, zona)
+          secondo il modello PizzAI. Per le opinioni libere degli utenti useremo un sistema dedicato nella fase successiva del rollout.
+        </div>`;
+      openModal('reviews-modal');
+    }
+  };
+
+  // ── Menu API ──
+  window.PizzAIMenu = {
+    open(name) {
+      const p = (window.PizzAIMap?.data || []).find(x => x.name === name);
+      if (!p) return;
+      document.getElementById('menu-modal-title').textContent = 'Menu · ' + p.name;
+      const body = document.getElementById('menu-modal-body');
+      const tel = p.phone ? 'tel:' + p.phone.replace(/[^+\d]/g,'') : null;
+      const book = p.bookingUrl;
+      const car = (p.caratteristiche || []).map(c => `<li>${c}</li>`).join('');
+      const items = (p.menu || []).map(it => `
+        <div class="mn-item ${it.signature ? 'mn-item--signature' : ''}">
+          <div class="mn-item-head">
+            <span class="mn-item-name">${it.signature ? '✨ ' : ''}${it.name}</span>
+            <span class="mn-item-price">${it.price}</span>
+          </div>
+          ${it.desc ? `<p class="mn-item-desc">${it.desc}</p>` : ''}
+        </div>
+      `).join('');
+      body.innerHTML = `
+        <div class="mn-head-info">
+          <div class="mn-loc">📍 ${p.address || ''} · ${p.zona}</div>
+          <div class="mn-hours">🕐 ${p.orari}</div>
+        </div>
+        ${car ? `
+          <section class="mn-section">
+            <h4 class="mn-section-title">Caratteristiche &amp; ingredienti</h4>
+            <ul class="mn-carat">${car}</ul>
+          </section>
+        ` : ''}
+        <section class="mn-section">
+          <h4 class="mn-section-title">Menu pizze</h4>
+          <div class="mn-list">${items}</div>
+        </section>
+        <div class="mn-cta-row">
+          ${book ? `<a href="${book}" target="_blank" rel="noopener" class="btn btn-primary">🍴 Prenota online</a>` : ''}
+          ${tel  ? `<a href="${tel}" class="btn btn-secondary">📞 Chiama il locale</a>` : ''}
+        </div>
+        <p class="mn-note">
+          I prezzi sono indicativi e basati sulla media di mercato 2025–2026 per la fascia ${p.prezzo} in Calabria.
+          Le specialità "✨" e le caratteristiche sono verificate sulle fonti pubbliche (sito ufficiale, TheFork, 50 Top Pizza,
+          recensioni Google). Verifica i prezzi al locale o sul menu ufficiale.
+        </p>`;
+      openModal('menu-modal');
+    }
+  };
 </script>

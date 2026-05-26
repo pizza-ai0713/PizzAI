@@ -1,0 +1,128 @@
+---
+---
+<div class="cmp-bar" id="cmp-bar" hidden>
+  <div class="cmp-bar-inner">
+    <span class="cmp-bar-eyebrow">Confronta</span>
+    <div class="cmp-bar-slots" id="cmp-bar-slots">
+      <div class="cmp-slot" data-slot="0"><span class="cmp-slot-empty">Seleziona pizzeria 1</span></div>
+      <div class="cmp-slot-sep">↔</div>
+      <div class="cmp-slot" data-slot="1"><span class="cmp-slot-empty">Seleziona pizzeria 2</span></div>
+    </div>
+    <div class="cmp-bar-actions">
+      <button type="button" class="btn btn-ghost" id="cmp-clear">Pulisci</button>
+      <button type="button" class="btn btn-primary" id="cmp-go" disabled>Confronta →</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+  const state = { picks: [] }; // names array, max 2
+  const bar = document.getElementById('cmp-bar');
+  const slotsEl = document.getElementById('cmp-bar-slots');
+  const clearBtn = document.getElementById('cmp-clear');
+  const goBtn = document.getElementById('cmp-go');
+
+  function dataset() { return window.PizzAIMap?.data || []; }
+
+  function render() {
+    const data = dataset();
+    bar.hidden = state.picks.length === 0;
+    [0,1].forEach(i => {
+      const slot = slotsEl.querySelector(`[data-slot="${i}"]`);
+      if (state.picks[i]) {
+        const p = data.find(x => x.name === state.picks[i]);
+        slot.innerHTML = `
+          <span class="cmp-slot-name">${esc(p?.name || state.picks[i])}</span>
+          <span class="cmp-slot-meta">${esc(p?.location || '')} · ${esc(p?.zona || '')}</span>
+          <button type="button" class="cmp-slot-remove" data-rm-index="${i}" aria-label="Rimuovi">✕</button>
+        `;
+      } else {
+        slot.innerHTML = `<span class="cmp-slot-empty">Seleziona pizzeria ${i+1}</span>`;
+      }
+    });
+    goBtn.disabled = state.picks.length < 2;
+  }
+
+  function openCompareModal() {
+    const data = dataset();
+    const items = state.picks.map(name => data.find(x => x.name === name)).filter(Boolean);
+    if (items.length < 2) return;
+    const a = items[0], b = items[1];
+    const rows = [
+      ['Località',          `${a.location} · ${a.zona}`,             `${b.location} · ${b.zona}`],
+      ['Indirizzo',         a.address || '—',                          b.address || '—'],
+      ['Tipologia',         a.tipo || '—',                              b.tipo || '—'],
+      ['Specialità',        a.specialita || '—',                        b.specialita || '—'],
+      ['Fascia prezzo',     a.prezzo,                                   b.prezzo],
+      ['🍕 Margherita',     a.margherita,                               b.margherita],
+      ['🍕 Classiche (media)', a.prezzoClassico,                       b.prezzoClassico],
+      ['Qualità pizza',     `<span style="color:var(--gold)">${stars(a.qualita)}</span>`, `<span style="color:var(--gold)">${stars(b.qualita)}</span>`],
+      ['Q/P',               `<span style="color:var(--green)">${stars(a.qp)}</span>`, `<span style="color:var(--green)">${stars(b.qp)}</span>`],
+      ['Orari',             a.orari,                                    b.orari],
+      ['Visite/7g',         a.visite_settimana,                         b.visite_settimana],
+    ];
+    // Winner highlighting for numeric metrics
+    function winNum(va, vb, mode = 'high') {
+      if (va === vb) return [false, false];
+      const better = mode === 'high' ? va > vb : va < vb;
+      return [better, !better];
+    }
+    function priceNum(s) { return parseFloat(String(s||'0').replace('€','').replace(',','.')) || 0; }
+    const winners = {
+      'Qualità pizza': winNum(a.qualita, b.qualita, 'high'),
+      'Q/P': winNum(a.qp, b.qp, 'high'),
+      '🍕 Margherita': winNum(priceNum(a.margherita), priceNum(b.margherita), 'low'),
+      '🍕 Classiche (media)': winNum(priceNum(a.prezzoClassico), priceNum(b.prezzoClassico), 'low'),
+      'Visite/7g': winNum(a.visite_settimana, b.visite_settimana, 'high'),
+    };
+
+    const tableHtml = `
+      <div class="cmp-table">
+        <div class="cmp-row cmp-row-head">
+          <div class="cmp-cell-key"></div>
+          <div class="cmp-cell">${esc(a.name)}</div>
+          <div class="cmp-cell">${esc(b.name)}</div>
+        </div>
+        ${rows.map(([k, va, vb]) => {
+          const win = winners[k] || [false, false];
+          return `<div class="cmp-row">
+            <div class="cmp-cell-key">${k}</div>
+            <div class="cmp-cell ${win[0] ? 'is-winner' : ''}">${va}</div>
+            <div class="cmp-cell ${win[1] ? 'is-winner' : ''}">${vb}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="cmp-table-foot">Vincitore evidenziato per ogni metrica oggettiva. Prezzi e dati indicativi — verifica al locale.</div>
+    `;
+    document.getElementById('compare-modal-title').textContent = `Confronto · ${a.name} ↔ ${b.name}`;
+    document.getElementById('compare-modal-body').innerHTML = tableHtml;
+    document.getElementById('compare-modal').hidden = false;
+  }
+
+  slotsEl.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm-index]');
+    if (rm) {
+      const idx = +rm.dataset.rmIndex;
+      state.picks.splice(idx, 1);
+      render();
+    }
+  });
+  clearBtn.addEventListener('click', () => { state.picks = []; render(); });
+  goBtn.addEventListener('click', openCompareModal);
+
+  // Public API used by Map popup buttons & Rankings detail actions
+  window.PizzAICompare = {
+    add(name) {
+      if (state.picks.includes(name)) return; // already selected
+      if (state.picks.length >= 2) state.picks.shift(); // FIFO when full
+      state.picks.push(name);
+      render();
+    },
+    clear() { state.picks = []; render(); },
+  };
+
+  render();
+</script>

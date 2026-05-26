@@ -1,5 +1,5 @@
 ---
-const { title = 'pizzAI', description = 'Pizza digitale e pizzerie trasparenti a Cosenza e Rende' } = Astro.props;
+const { title = 'PizzAI', description = 'Pizza digitale e pizzerie trasparenti a Cosenza e Rende' } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 <!DOCTYPE html>
@@ -26,9 +26,9 @@ const base = import.meta.env.BASE_URL;
     <div class="site-shell">
       <header class="site-header">
         <a href={base} class="brand">
-          <img src={`${base}logo.svg`} alt="pizzAI logo" class="logo-mark" />
+          <span class="logo-mark-wrap"><img src={`${base}logo.svg`} alt="PizzAI logo" class="logo-mark" /></span>
           <div class="brand-text">
-            <strong>pizzAI</strong>
+            <strong>PizzAI</strong>
             <span>Cosenza &amp; Rende</span>
           </div>
         </a>
@@ -45,7 +45,7 @@ const base = import.meta.env.BASE_URL;
 
       <footer class="site-footer" id="contatti">
         <div class="footer-brand">
-          <h2>pizzAI</h2>
+          <h2>PizzAI</h2>
           <p>Piattaforma digitale per pizzerie trasparenti a Cosenza e Rende. Qualità, prezzi chiari e scelta consapevole.</p>
           <p class="footer-meta">Via Popilia · 87100 Cosenza · Calabria, Italia</p>
         </div>
@@ -56,7 +56,7 @@ const base = import.meta.env.BASE_URL;
       </footer>
 
       <div class="footer-copy">
-        <span>© 2025 pizzAI — Tutti i diritti riservati</span>
+        <span>© 2025 PizzAI — Tutti i diritti riservati</span>
         <span style="color: var(--text-4);">Cosenza · Rende · Calabria</span>
       </div>
     </div>

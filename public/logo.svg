@@ -1,12 +1,39 @@
-<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Location pin outline — basil green -->
-  <path d="M22 3C13.716 3 7 9.716 7 18C7 27.8 22 41 22 41C22 41 37 27.8 37 18C37 9.716 30.284 3 22 3Z"
-        stroke="#1E5C36" stroke-width="2.2" fill="none"/>
-  <!-- Pizza crust arc — tomato red, top-right quarter -->
-  <path d="M22 9C27.523 9 32 13.477 32 19"
-        stroke="#C8382A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PizzAI logo">
+  <!-- Soft inner glow behind pin -->
+  <defs>
+    <radialGradient id="pizzaiGlow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#EDE3CC" stop-opacity="0.18"/>
+      <stop offset="65%" stop-color="#5C8266" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#0C0804" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pizzaiGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#6A9276"/>
+      <stop offset="100%" stop-color="#3E6A4F"/>
+    </linearGradient>
+    <linearGradient id="pizzaiRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#A23026"/>
+      <stop offset="100%" stop-color="#6E1F19"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="32" cy="28" r="22" fill="url(#pizzaiGlow)"/>
+
+  <!-- Pin outline — dark pastel green -->
+  <path d="M32 5C20.954 5 12 13.954 12 25C12 38.5 32 59 32 59C32 59 52 38.5 52 25C52 13.954 43.046 5 32 5Z"
+        fill="none"
+        stroke="url(#pizzaiGreen)"
+        stroke-width="3.2"
+        stroke-linejoin="round"/>
+
+  <!-- Pizza crust arc — dark elegant red -->
+  <path d="M32 13C39.732 13 46 19.268 46 27"
+        fill="none"
+        stroke="url(#pizzaiRed)"
+        stroke-width="3"
+        stroke-linecap="round"/>
+
   <!-- Three pizza topping dots -->
-  <circle cx="18" cy="17" r="2.2" fill="#C8382A"/>
-  <circle cx="25.5" cy="19" r="2.2" fill="#C8382A"/>
-  <circle cx="21" cy="24" r="1.8" fill="#C8382A"/>
+  <circle cx="26" cy="23" r="2.7" fill="url(#pizzaiRed)"/>
+  <circle cx="37" cy="26" r="2.7" fill="url(#pizzaiRed)"/>
+  <circle cx="30" cy="32" r="2.3" fill="url(#pizzaiRed)"/>
 </svg>
