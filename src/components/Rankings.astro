@@ -6,7 +6,6 @@ function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
 const topQP       = [...pizzerie].sort((a, b) => b.qp - a.qp || b.qualita - a.qualita).slice(0, 8);
 const topPizza    = [...pizzerie].sort((a, b) => b.qualita - a.qualita || b.qp - a.qp).slice(0, 8);
-const topEvidenza = [...pizzerie].sort((a, b) => b.visite_settimana - a.visite_settimana).slice(0, 8);
 const topBudget   = [...pizzerie].sort((a, b) => parsePrice(a.margherita) - parsePrice(b.margherita)).slice(0, 8);
 const medal = ['🥇', '🥈', '🥉', '4°', '5°', '6°', '7°', '8°'];
 
@@ -27,13 +26,12 @@ function detail(p) {
       <span class="eyebrow">Classifiche</span>
       <h2 class="rankings-title">Le migliori pizzerie<br/>su {pizzerie.length}+ locali verificati</h2>
     </div>
-    <p class="rankings-sub">Ordinamento automatico sui dati. Clicca una riga per dettagli, recensioni e confronto.</p>
+    <p class="rankings-sub">Ordinamento automatico sui dati oggettivi. Clicca una riga per dettagli, recensioni e confronto.</p>
   </div>
 
   <div class="rankings-tabs" id="rankings-tabs">
     <button class="rtab rtab-active" data-tab="qp">⭐ Miglior Q/P</button>
     <button class="rtab" data-tab="pizza">🍕 Miglior Pizza</button>
-    <button class="rtab" data-tab="evidenza">🔥 In evidenza</button>
     <button class="rtab" data-tab="budget">💰 Budget</button>
   </div>
 
@@ -68,28 +66,6 @@ function detail(p) {
             <span class="rank-loc">{p.location} · {p.zona}</span>
           </div>
           <div class="rank-stars" style="color:var(--gold);">{stars(p.qualita)}</div>
-          <span class="rank-prezzo">{p.prezzo}</span>
-          <span class="rank-chevron" aria-hidden="true">▾</span>
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <!-- In evidenza -->
-  <div class="rankings-panel" id="panel-evidenza" style="display:none;">
-    <div class="rankings-panel-note">Volume visite ultima settimana — aggiornato ogni domenica</div>
-    {topEvidenza.map((p, i) => (
-      <div class="rank-row rank-row-clickable" data-pizzeria={p.name} data-detail={JSON.stringify(detail(p))}>
-        <div class="rank-row-summary">
-          <span class="rank-medal">{medal[i]}</span>
-          <div class="rank-info">
-            <span class="rank-name">{p.name}</span>
-            <span class="rank-loc">{p.location} · {p.zona}</span>
-          </div>
-          <div class="rank-evidenza-count">
-            <span class="ev-num">{p.visite_settimana}</span>
-            <span class="ev-lab">visite/7g</span>
-          </div>
           <span class="rank-prezzo">{p.prezzo}</span>
           <span class="rank-chevron" aria-hidden="true">▾</span>
         </div>

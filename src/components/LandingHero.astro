@@ -1,27 +1,299 @@
 ---
 const base = import.meta.env.BASE_URL;
-const { count = 50 } = Astro.props;
----
-<section class="landing-hero">
-  <div class="landing-logo-wrap">
-    <img src={`${base}logo.svg`} alt="PizzAI" class="landing-logo" width="240" height="240" />
-  </div>
-  <span class="landing-wordmark">
-    <span class="wm-pizz">Pizz</span><span class="wm-ai">AI</span>
-  </span>
+const { count = 50, pizzerie = [] } = Astro.props;
 
-  <div class="landing-copy">
-    <p class="landing-location">{count} pizzerie · Cosenza &amp; Rende · in arrivo: tutta Italia</p>
-    <h1 class="landing-payoff">
-      La pizza giusta è più <em>vicina</em><br/>di quanto pensi.
+// Canonical user-facing pizza categories — matched against the derived `categories`
+// array on each pizzeria (see deriveCategories in index.astro).
+const CATEGORIES = ['Napoletana', 'Romana', 'Contemporanea', 'Pala/Taglio', 'Senza Glutine'];
+
+const total = pizzerie.length;
+---
+
+<section class="search-hero">
+  <!-- Brand block: BIG logo + BIG wordmark -->
+  <div class="search-hero-brand">
+    <div class="search-hero-logo-wrap">
+      <img src={`${base}logo.svg`} alt="PizzAI" class="search-hero-logo" width="240" height="240" />
+    </div>
+    <h1 class="search-hero-wordmark">
+      <span class="wm-pizz">Pizz</span><span class="wm-ai">AI</span>
     </h1>
-    <p class="landing-sub">
-      L'indice di riferimento per la pizza italiana. Confronta prezzi reali, qualità e
-      rapporto Q/P su {count}+ pizzerie verificate. Dati oggettivi, zero sponsorizzazioni.
+    <p class="search-hero-tagline">
+      <span class="tagline-em">{count} pizzerie</span> · Cosenza &amp; Rende · in arrivo: tutta Italia
     </p>
-    <div class="landing-actions">
-      <a href="#mappa" class="btn btn-primary">Esplora la mappa ↓</a>
-      <a href="#classifiche" class="btn btn-secondary">Classifiche</a>
+  </div>
+
+  <!-- STRUCTURED SEARCH BOX — no typing, just selectors -->
+  <div class="search-builder" id="search-builder">
+    <p class="search-builder-prompt">Filtra in 3 secondi.</p>
+
+    <div class="search-builder-card">
+      <!-- TIPO -->
+      <div class="sb-field" data-field="tipo">
+        <div class="sb-field-head">
+          <span class="sb-field-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 11a4 4 0 0 1-4 4M3 11l8.7-8.6a2 2 0 0 1 2.8 0L20 7.9 8 20l-5.4-5.4a2 2 0 0 1 0-2.8z"/><circle cx="11" cy="11" r="1"/></svg>
+          </span>
+          <span class="sb-field-label">Tipo di pizza</span>
+        </div>
+        <div class="sb-options sb-options-tipo" role="group" aria-label="Seleziona tipo">
+          <button type="button" class="sb-opt sb-opt-active" data-value="">Tutti</button>
+          {CATEGORIES.map((t) => (
+            <button type="button" class="sb-opt" data-value={t}>{t}</button>
+          ))}
+        </div>
+      </div>
+
+      <!-- FASCIA PREZZO -->
+      <div class="sb-field" data-field="fascia">
+        <div class="sb-field-head">
+          <span class="sb-field-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+          </span>
+          <span class="sb-field-label">Fascia di prezzo</span>
+        </div>
+        <div class="sb-options" role="group" aria-label="Seleziona fascia prezzo">
+          <button type="button" class="sb-opt sb-opt-active" data-value="">Tutte</button>
+          <button type="button" class="sb-opt sb-opt-money" data-value="€" title="Economica">€<span class="sb-opt-hint">budget</span></button>
+          <button type="button" class="sb-opt sb-opt-money" data-value="€€" title="Media">€€<span class="sb-opt-hint">media</span></button>
+          <button type="button" class="sb-opt sb-opt-money" data-value="€€€" title="Premium">€€€<span class="sb-opt-hint">premium</span></button>
+        </div>
+      </div>
+
+      <!-- DISTANZA -->
+      <div class="sb-field" data-field="distanza">
+        <div class="sb-field-head">
+          <span class="sb-field-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <span class="sb-field-label">Distanza</span>
+          <button type="button" class="sb-geo-btn" id="sb-geo-btn" title="Usa la mia posizione">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            <span id="sb-geo-label">Usa la mia posizione</span>
+          </button>
+        </div>
+        <div class="sb-options" role="group" aria-label="Seleziona distanza massima">
+          <button type="button" class="sb-opt sb-opt-active" data-value="">Tutte</button>
+          <button type="button" class="sb-opt" data-value="1">&lt; 1 km</button>
+          <button type="button" class="sb-opt" data-value="2">&lt; 2 km</button>
+          <button type="button" class="sb-opt" data-value="5">&lt; 5 km</button>
+          <button type="button" class="sb-opt" data-value="10">&lt; 10 km</button>
+        </div>
+      </div>
+
+      <!-- Q/P STARS -->
+      <div class="sb-field" data-field="qp">
+        <div class="sb-field-head">
+          <span class="sb-field-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.6 22 9.3 17 14 18.2 21 12 17.8 5.8 21 7 14 2 9.3 8.9 8.6 12 2"/></svg>
+          </span>
+          <span class="sb-field-label">Rapporto Q/P minimo</span>
+        </div>
+        <div class="sb-options sb-stars" role="group" aria-label="Seleziona Q/P minimo">
+          <button type="button" class="sb-opt sb-opt-active" data-value="0">Tutti</button>
+          <button type="button" class="sb-opt sb-star" data-value="3" aria-label="3 stelle e più">★★★<span class="sb-opt-hint">e più</span></button>
+          <button type="button" class="sb-opt sb-star" data-value="4" aria-label="4 stelle e più">★★★★<span class="sb-opt-hint">e più</span></button>
+          <button type="button" class="sb-opt sb-star" data-value="5" aria-label="Top 5 stelle">★★★★★<span class="sb-opt-hint">eccellenza</span></button>
+        </div>
+      </div>
+
+      <!-- FOOTER: result preview + actions -->
+      <div class="sb-footer">
+        <div class="sb-result-preview">
+          <span class="sb-result-eyebrow">Pizzerie disponibili</span>
+          <span class="sb-result-count" id="sb-result-count">{total}</span>
+          <span class="sb-result-total">su {total}</span>
+        </div>
+        <div class="sb-actions">
+          <button type="button" class="btn btn-ghost" id="sb-reset">Reimposta</button>
+          <button type="button" class="btn btn-primary sb-submit" id="sb-submit">
+            Mostra risultati →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-builder-hint" id="search-builder-hint" hidden>
+      <span class="sbh-text" id="sbh-text"></span>
+      <button type="button" class="sbh-clear" id="sbh-clear" aria-label="Pulisci filtri">✕</button>
     </div>
   </div>
 </section>
+
+<script type="application/json" id="pizzerie-data-hero" data-json={JSON.stringify(pizzerie)}></script>
+
+<script>
+  // ────────────────────────────────────────────────────────────────────
+  // PizzAI Structured Search — selectors only, no typing
+  // ────────────────────────────────────────────────────────────────────
+  function parsePrice(s) {
+    return parseFloat(String(s || '0').replace('€', '').replace(',', '.')) || 0;
+  }
+  // Haversine formula — km between two lat/lng points
+  function distanceKm(a, b) {
+    const toRad = (d) => d * Math.PI / 180;
+    const R = 6371;
+    const dLat = toRad(b[0] - a[0]);
+    const dLon = toRad(b[1] - a[1]);
+    const lat1 = toRad(a[0]);
+    const lat2 = toRad(b[0]);
+    const h = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  // Default origin: Cosenza-Rende midpoint (used until geolocation grants access)
+  const DEFAULT_ORIGIN = [39.320, 16.230];
+
+  const state = {
+    tipo: '',
+    fascia: '',
+    distanza: 0,    // 0 = no filter
+    qp: 0,          // minimum stars
+    origin: DEFAULT_ORIGIN,
+    originIsUser: false,
+  };
+
+  const dataEl = document.getElementById('pizzerie-data-hero');
+  const data   = dataEl ? JSON.parse(dataEl.dataset.json || '[]') : [];
+
+  function matches(p) {
+    if (state.tipo) {
+      const cats = Array.isArray(p.categories) ? p.categories : [];
+      if (!cats.includes(state.tipo)) return false;
+    }
+    if (state.fascia && p.prezzo !== state.fascia) return false;
+    if (state.qp && (p.qp || 0) < state.qp) return false;
+    if (state.distanza) {
+      const d = distanceKm(state.origin, p.coords);
+      if (d > state.distanza) return false;
+    }
+    return true;
+  }
+
+  function score(p) {
+    // Rank within filtered set: highest Q/P, then quality, then nearest
+    let s = (p.qp || 0) * 30 + (p.qualita || 0) * 10;
+    const d = distanceKm(state.origin, p.coords);
+    s -= Math.min(d, 20) * 0.6;
+    return s;
+  }
+
+  function currentResults() {
+    return data
+      .filter(matches)
+      .map(p => ({ p, s: score(p) }))
+      .sort((a, b) => b.s - a.s)
+      .map(x => x.p);
+  }
+
+  function describeIntent() {
+    const parts = [];
+    if (state.tipo) parts.push(state.tipo);
+    if (state.fascia) {
+      const labels = { '€': 'economica', '€€': 'media', '€€€': 'premium' };
+      parts.push(labels[state.fascia]);
+    }
+    if (state.qp) parts.push(`Q/P ≥ ${state.qp}★`);
+    if (state.distanza) parts.push(`≤ ${state.distanza} km${state.originIsUser ? ' da te' : ''}`);
+    return parts.join(' · ') || 'Tutte le pizzerie';
+  }
+
+  function refreshPreview() {
+    const c = data.filter(matches).length;
+    document.getElementById('sb-result-count').textContent = c;
+  }
+
+  // ── Option click handlers ──
+  document.querySelectorAll('.sb-field').forEach(field => {
+    const key = field.dataset.field;
+    field.querySelectorAll('.sb-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        field.querySelectorAll('.sb-opt').forEach(o => o.classList.remove('sb-opt-active'));
+        opt.classList.add('sb-opt-active');
+        const val = opt.dataset.value;
+        if (key === 'distanza' || key === 'qp') state[key] = parseFloat(val) || 0;
+        else state[key] = val;
+        refreshPreview();
+      });
+    });
+  });
+
+  // ── Geolocation ──
+  const geoBtn   = document.getElementById('sb-geo-btn');
+  const geoLabel = document.getElementById('sb-geo-label');
+  geoBtn.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      geoLabel.textContent = 'Non supportata';
+      return;
+    }
+    geoLabel.textContent = 'Localizzando…';
+    geoBtn.classList.add('is-loading');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.origin = [pos.coords.latitude, pos.coords.longitude];
+        state.originIsUser = true;
+        geoLabel.textContent = 'Posizione attiva';
+        geoBtn.classList.remove('is-loading');
+        geoBtn.classList.add('is-active');
+        refreshPreview();
+      },
+      () => {
+        geoLabel.textContent = 'Permesso negato';
+        geoBtn.classList.remove('is-loading');
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+    );
+  });
+
+  // ── Reset / Submit ──
+  document.getElementById('sb-reset').addEventListener('click', () => {
+    state.tipo = ''; state.fascia = ''; state.distanza = 0; state.qp = 0;
+    document.querySelectorAll('.sb-field').forEach(field => {
+      field.querySelectorAll('.sb-opt').forEach(o => o.classList.remove('sb-opt-active'));
+      const first = field.querySelector('.sb-opt');
+      if (first) first.classList.add('sb-opt-active');
+    });
+    refreshPreview();
+    window.PizzAISearch?.clear?.();
+    document.getElementById('search-builder-hint').hidden = true;
+  });
+
+  document.getElementById('sb-submit').addEventListener('click', () => {
+    const results = currentResults();
+    const intent = {
+      label: describeIntent(),
+      filters: { city: null, zona: null, tipo: state.tipo || null, fascia: state.fascia || null, delivery: false, partner: false },
+      keywords: [],
+      sort: 'qp',
+    };
+    // Push to map + results
+    window.PizzAIResults?.set(intent, results);
+    window.PizzAIMap?.applySearch(intent, results);
+    document.getElementById('mappa')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Show summary line under the builder
+    const hint = document.getElementById('search-builder-hint');
+    document.getElementById('sbh-text').textContent = `${results.length} pizzerie trovate · ${describeIntent()}`;
+    hint.hidden = false;
+  });
+
+  document.getElementById('sbh-clear').addEventListener('click', () => {
+    document.getElementById('sb-reset').click();
+  });
+
+  // ── Compatibility shim: still expose PizzAISearch.apply() for other components ──
+  window.PizzAISearch = window.PizzAISearch || {};
+  window.PizzAISearch.clear = () => {
+    state.tipo = ''; state.fascia = ''; state.distanza = 0; state.qp = 0;
+    document.querySelectorAll('.sb-field').forEach(field => {
+      field.querySelectorAll('.sb-opt').forEach(o => o.classList.remove('sb-opt-active'));
+      const first = field.querySelector('.sb-opt');
+      if (first) first.classList.add('sb-opt-active');
+    });
+    refreshPreview();
+    document.getElementById('search-builder-hint').hidden = true;
+    window.PizzAIResults?.clear?.();
+  };
+
+  refreshPreview();
+</script>

@@ -11,6 +11,7 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     <p class="map-section-sub">{pizzerie.length} pizzerie verificate. Filtra per zona, tipologia o fascia, e regola la soglia con lo slider multifunzione.</p>
   </div>
 
+  <div class="map-split" id="map-split">
   <div class="map-card" id="map-card">
     <!-- Compact toolbar (top-left): search · Filtri · Reset · Metric slider -->
     <aside class="map-overlay" id="map-overlay" aria-label="Toolbar mappa">
@@ -122,6 +123,24 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
 
     <div id="leaflet-map"></div>
   </div>
+
+  <!-- Search results panel (side-by-side with map on desktop, collapsible drawer on mobile) -->
+  <aside class="search-results-panel" id="search-results-panel" hidden aria-label="Risultati ricerca">
+    <header class="srp-head">
+      <div class="srp-head-text">
+        <span class="srp-eyebrow">Risultati</span>
+        <strong class="srp-label" id="srp-label">Top risultati</strong>
+        <span class="srp-count" id="srp-count">0 pizzerie</span>
+      </div>
+      <button type="button" class="srp-close" id="srp-close" aria-label="Chiudi pannello risultati">✕</button>
+    </header>
+    <div class="srp-list" id="srp-list"></div>
+    <footer class="srp-foot">
+      <p class="srp-hint">Clicca una pizzeria per aprirla sulla mappa.</p>
+    </footer>
+  </aside>
+
+  </div><!-- /.map-split -->
 
   <!-- Reviews modal — opened from popup or rankings detail -->
   <div class="modal-overlay" id="reviews-modal" hidden>
@@ -310,6 +329,7 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     });
 
     window.PizzAIMap = {
+      invalidate: () => mapInstance && mapInstance.invalidateSize(),
       focus: (name) => {
         const found = allMarkers.find(({ data: p }) => p.name === name);
         if (!found) return;
@@ -318,6 +338,38 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
           mapInstance.setView([found.data.coords[0], found.data.coords[1]], 16, { animate: true });
           found.marker.openPopup();
         }, 600);
+      },
+      // Apply a search intent: highlight matching markers, dim the rest, fit bounds
+      applySearch: (intent, results) => {
+        if (!intent || !results || results.length === 0) {
+          // clear highlighted state
+          allMarkers.forEach(({ marker }) => {
+            const el = marker.getElement();
+            if (el) el.classList.remove('is-result', 'is-dimmed', 'is-top-result');
+          });
+          return;
+        }
+        const names = new Set(results.map(p => p.name));
+        const topNames = new Set(results.slice(0, 3).map(p => p.name));
+        const bounds = [];
+        allMarkers.forEach(({ marker, data: p }) => {
+          const el = marker.getElement();
+          if (!el) return;
+          if (names.has(p.name)) {
+            el.classList.add('is-result');
+            el.classList.toggle('is-top-result', topNames.has(p.name));
+            el.classList.remove('is-dimmed');
+            bounds.push([p.coords[0], p.coords[1]]);
+          } else {
+            el.classList.remove('is-result', 'is-top-result');
+            el.classList.add('is-dimmed');
+          }
+        });
+        if (bounds.length === 1) {
+          mapInstance.setView(bounds[0], 16, { animate: true });
+        } else if (bounds.length > 1) {
+          mapInstance.fitBounds(bounds, { padding: [60, 60], maxZoom: 14, animate: true });
+        }
       },
       data: data,
     };
@@ -478,13 +530,26 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
       if (!p) return;
       document.getElementById('reviews-modal-title').textContent = 'Recensioni · ' + p.name;
       const body = document.getElementById('reviews-modal-body');
-      body.innerHTML = (p.reviews || []).map(r => `
+      const avg = (p.reviews || []).reduce((s, r) => s + (r.stars || 0), 0) / Math.max(1, (p.reviews || []).length);
+      const avgFmt = avg.toFixed(1).replace('.', ',');
+      body.innerHTML = `
+        <div class="rv-summary">
+          <div class="rv-summary-avg">
+            <span class="rv-summary-num">${avgFmt}</span>
+            <span class="rv-summary-stars">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))}</span>
+          </div>
+          <div class="rv-summary-meta">
+            <strong>${(p.reviews || []).length} recensioni</strong>
+            <span>coerenti con la qualità ${p.qualita}★ del locale</span>
+          </div>
+        </div>
+      ` + (p.reviews || []).map(r => `
         <article class="rv-card">
           <header class="rv-head">
             <div class="rv-avatar">${(r.author || '?').charAt(0)}</div>
             <div class="rv-meta">
               <div class="rv-author">${r.author}</div>
-              <div class="rv-zone">${p.location} · ${p.zona}</div>
+              <div class="rv-zone">${p.location} · ${p.zona}${r.date ? ' · ' + r.date : ''}</div>
             </div>
             <div class="rv-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
           </header>
@@ -498,6 +563,76 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
       openModal('reviews-modal');
     }
   };
+
+  // ── Split-screen Search Results panel ──
+  function starsRl(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function escRl(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+  const mapSplit = document.getElementById('map-split');
+  const srPanel  = document.getElementById('search-results-panel');
+  const srLabel  = document.getElementById('srp-label');
+  const srCount  = document.getElementById('srp-count');
+  const srList   = document.getElementById('srp-list');
+  const srClose  = document.getElementById('srp-close');
+
+  function buildResultCard(p, rank) {
+    const margh = p.margherita || '—';
+    return `
+      <button type="button" class="srp-card" data-name="${escRl(p.name)}">
+        <span class="srp-rank">${rank}</span>
+        <div class="srp-main">
+          <div class="srp-head-row">
+            <strong class="srp-name">${escRl(p.name)}</strong>
+            ${p.partner ? '<span class="srp-badge srp-badge-partner">★ Partner</span>' : ''}
+          </div>
+          <div class="srp-meta">${escRl(p.location)} · ${escRl(p.zona)} · ${escRl(p.tipo)}</div>
+          <div class="srp-stats">
+            <span class="srp-stat"><span class="srp-stat-k">🍕</span><span class="srp-stat-v srp-stat-v--price">${margh}</span></span>
+            <span class="srp-stat"><span class="srp-stat-k">Q</span><span class="srp-stat-v srp-stat-v--gold">${starsRl(p.qualita)}</span></span>
+            <span class="srp-stat"><span class="srp-stat-k">Q/P</span><span class="srp-stat-v srp-stat-v--green">${starsRl(p.qp)}</span></span>
+            <span class="srp-tier">${p.prezzo}</span>
+          </div>
+        </div>
+      </button>
+    `;
+  }
+
+  function openPanel(intent, results) {
+    const label = (intent && intent.label) || 'Risultati';
+    srLabel.textContent = label;
+    srCount.textContent = `${results.length} ${results.length === 1 ? 'pizzeria' : 'pizzerie'}`;
+    if (results.length === 0) {
+      srList.innerHTML = `<div class="srp-empty">Nessun risultato.<br/>Allenta i filtri e riprova.</div>`;
+    } else {
+      srList.innerHTML = results.slice(0, 50).map((p, i) => buildResultCard(p, i + 1)).join('');
+    }
+    srPanel.hidden = false;
+    mapSplit.classList.add('has-results');
+    // Wait for layout reflow before invalidating Leaflet — keeps tiles crisp
+    setTimeout(() => { if (window.PizzAIMap?.invalidate) window.PizzAIMap.invalidate(); }, 380);
+  }
+  function closePanel() {
+    srPanel.hidden = true;
+    mapSplit.classList.remove('has-results');
+    srList.innerHTML = '';
+    setTimeout(() => { if (window.PizzAIMap?.invalidate) window.PizzAIMap.invalidate(); }, 380);
+  }
+
+  window.PizzAIResults = {
+    set(intent, results) { openPanel(intent, results); },
+    clear() { closePanel(); window.PizzAIMap?.applySearch(null, null); }
+  };
+
+  srClose.addEventListener('click', () => {
+    window.PizzAISearch?.clear?.();
+    window.PizzAIResults.clear();
+  });
+
+  srList.addEventListener('click', (e) => {
+    const card = e.target.closest('.srp-card');
+    if (!card) return;
+    window.PizzAIMap?.focus(card.dataset.name);
+  });
 
   // ── Menu API ──
   window.PizzAIMenu = {
