@@ -1,5 +1,6 @@
 ---
 const { pizzerie = [] } = Astro.props;
+const base = import.meta.env.BASE_URL;
 
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
@@ -11,100 +12,60 @@ const partners = pizzerie.filter(p => p.partner);
   <section class="partners-section" id="partner">
     <div class="partners-header">
       <div>
-        <span class="eyebrow">Pizzerie Partner</span>
-        <h2 class="partners-title">I Nostri <em>Partner</em></h2>
+        <span class="eyebrow">Le pizzerie partner</span>
+        <h2 class="partners-title">I nostri <em>partner verificati</em></h2>
       </div>
+      <p class="partners-sub">
+        Pizzerie che abbiamo selezionato direttamente e che condividono con noi prezzi, ricette e materie prime. Clicca su una card per aprire la scheda completa sulla mappa.
+      </p>
     </div>
 
     <div class="partners-grid">
-      {partners.map(p => {
-        const initial = p.partnerInitial || p.name.charAt(0);
-        const hue     = p.partnerHue != null ? p.partnerHue : 42;
-        const accent  = p.partnerAccent || '🍕';
-        const imgUrl  = p.partnerImageUrl; // optional override — drop file in /public/partners/
-
-        return (
-          <article class="partner-card" data-name={p.name} style={`--partner-hue: ${hue};`}>
-            <!-- Premium cover: blurred ambient backdrop + crisp foreground monogram -->
-            <div class={`partner-cover ${imgUrl ? 'has-image' : ''}`}>
-              {imgUrl ? (
-                <>
-                  <img src={imgUrl} alt={p.name} class="partner-image-blur" aria-hidden="true" loading="lazy" />
-                  <img src={imgUrl} alt={p.name} class="partner-image" loading="lazy" />
-                </>
-              ) : (
-                <>
-                  <!-- Layered backdrop: soft hue washes + subtle grain -->
-                  <div class="partner-cover-bg" aria-hidden="true"></div>
-                  <div class="partner-cover-grain" aria-hidden="true"></div>
-                  <!-- Crisp foreground crest (frosted glass) -->
-                  <div class="partner-crest" aria-hidden="true">
-                    <div class="partner-crest-frame">
-                      <span class="partner-crest-letter">{initial}</span>
-                      <span class="partner-crest-rule"></span>
-                      <span class="partner-crest-tagline">PARTNER</span>
-                    </div>
-                    <span class="partner-crest-accent">{accent}</span>
-                  </div>
-                </>
-              )}
-              <div class="partner-cover-fade"></div>
-              <span class="partner-badge">★ Verificata</span>
+      {partners.map(p => (
+        <article class="partner-card" data-name={p.name}>
+          <header class="partner-head">
+            <div class="partner-name-block">
+              <span class="partner-verified">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2l2.39 5.5L20 8l-4 4.1.94 5.9L12 15.4 7.06 18l.94-5.9L4 8l5.61-.5z" />
+                </svg>
+                Partner verificata
+              </span>
+              <h3 class="partner-name">{p.name}</h3>
+              <div class="partner-loc">{p.location} · {p.zona} · {p.tipo}</div>
             </div>
+          </header>
 
-            <header class="partner-head">
-              <div class="partner-name-block">
-                <h3 class="partner-name">{p.name}</h3>
-                <div class="partner-loc">{p.location} · {p.zona} · {p.tipo}</div>
-              </div>
-            </header>
-
-            <div class="partner-why">
-              <div class="partner-why-row">
-                <span class="partner-why-quote" aria-hidden="true">"</span>
-                <span class="partner-why-label">Perché sceglierci</span>
-              </div>
-              <p class="partner-why-text">{p.whyChooseUs}</p>
-              {p.whySource && (
-                <span class="partner-why-source">Fonte: <em>{p.whySource}</em></span>
-              )}
+          <div class="partner-why">
+            <div class="partner-why-row">
+              <span class="partner-why-quote" aria-hidden="true">"</span>
+              <span class="partner-why-label">Perché sceglierci</span>
             </div>
+            <p class="partner-why-text">{p.whyChooseUs}</p>
+          </div>
 
-            <div class="partner-stats">
-              <div class="partner-stat">
-                <span class="partner-stat-key">Margherita</span>
-                <span class="partner-stat-val partner-stat-val--gold">{p.margherita}</span>
-              </div>
-              <div class="partner-stat">
-                <span class="partner-stat-key">Qualità</span>
-                <span class="partner-stat-val partner-stat-val--gold">{stars(p.qualita)}</span>
-              </div>
-              <div class="partner-stat">
-                <span class="partner-stat-key">Q/P</span>
-                <span class="partner-stat-val partner-stat-val--green">{stars(p.qp)}</span>
-              </div>
+          <div class="partner-stats">
+            <div class="partner-stat">
+              <span class="partner-stat-key">Margherita</span>
+              <span class="partner-stat-val partner-stat-val--gold">{p.margherita}</span>
             </div>
+            <div class="partner-stat">
+              <span class="partner-stat-key">Qualità</span>
+              <span class="partner-stat-val partner-stat-val--gold">{stars(p.qualita)}</span>
+            </div>
+            <div class="partner-stat">
+              <span class="partner-stat-key">Q/P</span>
+              <span class="partner-stat-val partner-stat-val--green">{stars(p.qp)}</span>
+            </div>
+          </div>
 
-            <div class="partner-actions">
-              <button type="button" class="btn btn-primary" data-partner-action="map" data-name={p.name}>Apri sulla mappa</button>
-              <button type="button" class="btn btn-secondary" data-partner-action="menu" data-name={p.name}>Vedi menu</button>
-              <button type="button" class="btn btn-ghost" data-partner-action="reviews" data-name={p.name}>Recensioni</button>
-            </div>
-          </article>
-        );
-      })}
+          <div class="partner-actions">
+            <a class="btn btn-primary" href={`${base}?partner=${encodeURIComponent(p.name)}#mappa`}>Apri scheda premium</a>
+            <a class="btn btn-secondary" href={`${base}?menu=${encodeURIComponent(p.name)}#mappa`}>Vedi menu</a>
+            <a class="btn btn-ghost" href={`${base}?reviews=${encodeURIComponent(p.name)}#mappa`}>Recensioni</a>
+          </div>
+        </article>
+      ))}
     </div>
   </section>
 )}
-
-<script>
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-partner-action]');
-    if (!btn) return;
-    const action = btn.dataset.partnerAction;
-    const name   = btn.dataset.name;
-    if (action === 'map')     window.PizzAIMap?.focus(name);
-    if (action === 'menu')    window.PizzAIMenu?.open(name);
-    if (action === 'reviews') window.PizzAIReviews?.open(name);
-  });
-</script>

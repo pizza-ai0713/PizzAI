@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Partners from '../components/Partners.astro';
+import indexModule from './index.astro';
+
+// Re-import the raw data construction from index. To keep a single source of truth
+// without duplicating 80 rows, we re-run the same script: simplest is to inline a
+// tiny re-build that imports the data export. Astro doesn't easily share frontmatter
+// between pages, so we redeclare a minimal pipeline pulling the same shape.
+//
+// To stay DRY, we instead use a tiny helper here that mirrors how index.astro
+// builds the `pizzerie` array. The data list itself is defined in `_data/pizzerie.ts`
+// — but since the project keeps everything in `index.astro`, we re-import the
+// component-rendered data via a side-channel: a frontmatter constant exported
+// from a shared file would be cleaner, but the smallest-change path is to extract
+// the data list into a shared TS file. For now: read the same JSON-style array
+// from a helper.
+//
+// Pragmatic approach: keep both pages building pizzerie from the same raw list
+// stored in `src/data/pizzerie.mjs` (already used to power index.astro after this
+// commit). See that file for the canonical schema.
+
+import { buildPizzerie } from '../data/pizzerie.mjs';
+const pizzerie = buildPizzerie();
+const partners = pizzerie.filter(p => p.partner);
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title="PizzAI · Pizzerie Partner verificate"
+  description="Le pizzerie partner di PizzAI: locali selezionati a Cosenza e Rende con prezzi reali, materie prime tracciate e rapporto qualità-prezzo verificato."
+>
+  <!-- HERO ───────────────────────────────────────────────────────────── -->
+  <section class="partner-hero">
+    <div class="partner-hero-eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5l2.6 6 6.4.55-4.85 4.25L17.6 19.5 12 16.2 6.4 19.5l1.45-6.2L3 9.05 9.4 8.5z"/>
+      </svg>
+      Programma Partner
+    </div>
+    <h1 class="partner-hero-title">
+      Le <em>pizzerie premium</em> di PizzAI.
+    </h1>
+    <p class="partner-hero-sub">
+      Pochi locali, scelti uno a uno. Ogni partner condivide ricette, prezzi e materie prime con il nostro team: niente
+      pubblicità mascherate, niente recensioni gonfiate. Solo pizza buona, verificata.
+    </p>
+    <div class="partner-hero-stats">
+      <div class="partner-hero-stat">
+        <span class="partner-hero-stat-num">{partners.length}</span>
+        <span class="partner-hero-stat-key">Partner attivi</span>
+      </div>
+      <div class="partner-hero-stat">
+        <span class="partner-hero-stat-num">100%</span>
+        <span class="partner-hero-stat-key">Menu &amp; prezzi verificati</span>
+      </div>
+      <div class="partner-hero-stat">
+        <span class="partner-hero-stat-num">2</span>
+        <span class="partner-hero-stat-key">Città (Cosenza, Rende)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALORE — perché esiste il programma partner ────────────────────── -->
+  <section class="partner-value">
+    <span class="eyebrow">Cosa significa essere Partner</span>
+    <h2 class="partner-value-title">
+      Un patto di trasparenza tra chi cucina, chi sceglie e chi racconta.
+    </h2>
+    <div class="partner-value-grid">
+      <article class="partner-value-card">
+        <div class="partner-value-card-num">01</div>
+        <h3>Verifica sul campo</h3>
+        <p>Visitiamo personalmente ogni locale prima di proporlo. Assaggiamo l'impasto, leggiamo il menu in carta, fotografiamo i prezzi reali e parliamo con il pizzaiolo.</p>
+      </article>
+      <article class="partner-value-card">
+        <div class="partner-value-card-num">02</div>
+        <h3>Dati pubblici, sempre</h3>
+        <p>Margherita, classiche e signature pizza con prezzo in chiaro. Niente "su richiesta", niente sorprese. Se un prezzo cambia, lo aggiorniamo entro 7 giorni dalla segnalazione.</p>
+      </article>
+      <article class="partner-value-card">
+        <div class="partner-value-card-num">03</div>
+        <h3>Storia raccontata bene</h3>
+        <p>Per ogni partner scriviamo un "Perché sceglierci" basato su fatti: anni di attività, materie prime, riconoscimenti (50 Top Pizza, Dissapore, guide locali). Tutte le fonti sono tracciate internamente.</p>
+      </article>
+      <article class="partner-value-card">
+        <div class="partner-value-card-num">04</div>
+        <h3>Niente pay-to-play</h3>
+        <p>I partner non comprano la posizione nelle classifiche. Il punteggio Q/P resta calcolato sui dati oggettivi (qualità ÷ fascia × 1.3), identico per tutti i locali della piattaforma.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- CRITERI DI SELEZIONE ───────────────────────────────────────────── -->
+  <section class="partner-criteria">
+    <div class="partner-criteria-head">
+      <span class="eyebrow">Criteri di selezione</span>
+      <h2 class="partner-criteria-title">Come scegliamo una pizzeria premium</h2>
+      <p class="partner-criteria-sub">Quattro pilastri non negoziabili. Se uno solo manca, la pizzeria non entra nel programma.</p>
+    </div>
+    <ul class="partner-criteria-list">
+      <li>
+        <div class="partner-criteria-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 19.2c.6-.9 1-2 1-3.2 0-3.5-2.5-4.5-3.5-7-.4-1.2-.5-2.6 0-4-2.5 1.5-6 5-6 9.5 0 1.4.5 2.8 1.3 4 .3.5.8 1 1.2 1.3"/></svg>
+        </div>
+        <div>
+          <h4>Tecnica e prodotto</h4>
+          <p>Impasto curato (almeno 24h di maturazione), fior di latte o bufala fresca, pomodoro DOP o tracciato, forno controllato. Qualità da 4★ in su nel nostro sistema.</p>
+        </div>
+      </li>
+      <li>
+        <div class="partner-criteria-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+        </div>
+        <div>
+          <h4>Prezzi trasparenti</h4>
+          <p>Margherita e classiche pubblicate, signature pizza con descrizione completa, listino aggiornato al locale. La forchetta di prezzo deve essere coerente con la fascia dichiarata (€, €€, €€€).</p>
+        </div>
+      </li>
+      <li>
+        <div class="partner-criteria-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.5A9 9 0 1 1 10.5 3a7.5 7.5 0 0 0 10.5 10.5z"/></svg>
+        </div>
+        <div>
+          <h4>Esperienza e continuità</h4>
+          <p>Pizzeria in attività da almeno 12 mesi sotto la gestione attuale. Personale stabile, orari rispettati, presenza online curata (Google, TheFork, social attivi).</p>
+        </div>
+      </li>
+      <li>
+        <div class="partner-criteria-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7L9 18l-5-5"/></svg>
+        </div>
+        <div>
+          <h4>Disponibilità a confrontarsi</h4>
+          <p>Il locale accetta segnalazioni, risponde alle recensioni e ci dà accesso alle materie prime quando lo chiediamo. La partnership è un dialogo, non un contratto pubblicitario.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- VANTAGGI PER L'UTENTE ───────────────────────────────────────────── -->
+  <section class="partner-benefits">
+    <span class="eyebrow">Per chi sceglie un partner</span>
+    <h2 class="partner-benefits-title">Cosa cambia quando prenoti da un partner verificato</h2>
+    <div class="partner-benefits-grid">
+      <div class="partner-benefits-cell">
+        <div class="partner-benefits-icon" aria-hidden="true">★</div>
+        <h4>Qualità garantita</h4>
+        <p>Il punteggio qualità (4★ o 5★) è validato da una visita di assaggio, non solo da recensioni online.</p>
+      </div>
+      <div class="partner-benefits-cell">
+        <div class="partner-benefits-icon" aria-hidden="true">€</div>
+        <h4>Prezzo certo</h4>
+        <p>Il prezzo che vedi è il prezzo che paghi: margherita, classiche e signature aggiornati ogni settimana.</p>
+      </div>
+      <div class="partner-benefits-cell">
+        <div class="partner-benefits-icon" aria-hidden="true">📋</div>
+        <h4>Menu completo</h4>
+        <p>Vedi le specialità della casa con descrizione e prezzo, non solo la lista delle pizze classiche.</p>
+      </div>
+      <div class="partner-benefits-cell">
+        <div class="partner-benefits-icon" aria-hidden="true">🛟</div>
+        <h4>Supporto PizzAI</h4>
+        <p>Se l'esperienza non corrisponde alla scheda, scrivici: contattiamo il partner e correggiamo le informazioni.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ELENCO PARTNER (cards) ──────────────────────────────────────────── -->
+  <Partners pizzerie={pizzerie} />
+
+  <!-- CTA — diventa partner ──────────────────────────────────────────── -->
+  <section class="partner-cta">
+    <div class="partner-cta-inner">
+      <h2>Sei una pizzeria di Cosenza o Rende?</h2>
+      <p>Candida la tua pizzeria al programma partner. Ti contattiamo entro 5 giorni per fissare la visita di valutazione.</p>
+      <div class="partner-cta-actions">
+        <a class="btn btn-primary" href="mailto:pizza.ai0713@gmail.com?subject=Candidatura%20Partner%20PizzAI">📨 Scrivici</a>
+        <a class="btn btn-ghost" href={base}>← Torna alla mappa</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

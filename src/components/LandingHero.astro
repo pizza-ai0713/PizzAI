@@ -4,13 +4,13 @@ const { count = 50, pizzerie = [] } = Astro.props;
 
 // Canonical user-facing pizza categories — matched against the derived `categories`
 // array on each pizzeria (see deriveCategories in index.astro).
-const CATEGORIES = ['Napoletana', 'Romana', 'Contemporanea', 'Pala/Taglio', 'Senza Glutine'];
+const CATEGORIES = ['Margherita', 'Napoletana', 'Romana', 'Contemporanea', 'Pala/Taglio', 'Senza Glutine'];
 
 const total = pizzerie.length;
 ---
 
 <section class="search-hero">
-  <!-- Brand block: BIG logo + BIG wordmark -->
+  <!-- Brand block: BIG logo + BIG wordmark + brand payoff -->
   <div class="search-hero-brand">
     <div class="search-hero-logo-wrap">
       <img src={`${base}logo.svg`} alt="PizzAI" class="search-hero-logo" width="240" height="240" />
@@ -18,15 +18,20 @@ const total = pizzerie.length;
     <h1 class="search-hero-wordmark">
       <span class="wm-pizz">Pizz</span><span class="wm-ai">AI</span>
     </h1>
+
+    <!-- Brand payoff — the promise that anchors the whole product -->
+    <p class="hero-payoff">
+      <span class="hero-payoff-line">La pizzeria giusta è</span>
+      <span class="hero-payoff-line"><em class="hero-payoff-em">più vicina</em> di quanto pensi.</span>
+    </p>
+
     <p class="search-hero-tagline">
-      <span class="tagline-em">{count} pizzerie</span> · Cosenza &amp; Rende · in arrivo: tutta Italia
+      <span class="tagline-em">Cosenza &amp; Rende</span> · in arrivo: tutta Italia
     </p>
   </div>
 
   <!-- STRUCTURED SEARCH BOX — no typing, just selectors -->
   <div class="search-builder" id="search-builder">
-    <p class="search-builder-prompt">Filtra in 3 secondi.</p>
-
     <div class="search-builder-card">
       <!-- TIPO -->
       <div class="sb-field" data-field="tipo">
@@ -102,7 +107,7 @@ const total = pizzerie.length;
         <div class="sb-result-preview">
           <span class="sb-result-eyebrow">Pizzerie disponibili</span>
           <span class="sb-result-count" id="sb-result-count">{total}</span>
-          <span class="sb-result-total">su {total}</span>
+          <span class="sb-result-total">corrispondenti</span>
         </div>
         <div class="sb-actions">
           <button type="button" class="btn btn-ghost" id="sb-reset">Reimposta</button>
@@ -235,6 +240,8 @@ const total = pizzerie.length;
         geoLabel.textContent = 'Posizione attiva';
         geoBtn.classList.remove('is-loading');
         geoBtn.classList.add('is-active');
+        // Share the fix with the map so the blue user pin appears immediately
+        window.PizzAIMap?.setUserLocation?.(pos.coords.latitude, pos.coords.longitude);
         refreshPreview();
       },
       () => {

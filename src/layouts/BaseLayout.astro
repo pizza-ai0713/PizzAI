@@ -25,18 +25,26 @@ const base = import.meta.env.BASE_URL;
   <body>
     <div class="site-shell">
       <header class="site-header">
-        <a href={base} class="brand">
-          <span class="logo-mark-wrap"><img src={`${base}logo.svg`} alt="PizzAI logo" class="logo-mark" /></span>
-          <div class="brand-text">
-            <strong>PizzAI</strong>
-            <span>Cosenza &amp; Rende</span>
-          </div>
-        </a>
+        <div class="site-header-left">
+          <a href={base} class="brand">
+            <span class="logo-mark-wrap"><img src={`${base}logo.svg`} alt="PizzAI logo" class="logo-mark" /></span>
+            <div class="brand-text">
+              <strong>PizzAI</strong>
+              <span>Cosenza &amp; Rende</span>
+            </div>
+          </a>
+
+          <a href={`${base}partner`} class="nav-partner-link" aria-label="Vai alla pagina pizzerie partner premium">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5l2.6 6 6.4.55-4.85 4.25L17.6 19.5 12 16.2 6.4 19.5l1.45-6.2L3 9.05 9.4 8.5z"/>
+            </svg>
+            <span>Partner Premium</span>
+          </a>
+        </div>
 
         <nav class="site-nav">
           <a href={`${base}#mappa`}>Mappa</a>
           <a href={`${base}#classifiche`}>Classifiche</a>
-          <a href={`${base}#partner`}>Partner</a>
           <a href={`${base}chi-siamo`}>Chi siamo</a>
           <a href="#contatti" class="btn btn-ghost" style="margin-left:8px;">Contatti</a>
         </nav>

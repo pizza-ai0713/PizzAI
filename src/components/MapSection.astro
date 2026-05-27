@@ -8,7 +8,7 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
       <span class="eyebrow">Mappa interattiva</span>
       <h2 class="map-section-title">Trova la pizzeria vicino a te</h2>
     </div>
-    <p class="map-section-sub">{pizzerie.length} pizzerie verificate. Filtra per zona, tipologia o fascia, e regola la soglia con lo slider multifunzione.</p>
+    <p class="map-section-sub">Pizzerie verificate in Calabria. Filtra per zona, tipologia o fascia, e regola la soglia con lo slider multifunzione.</p>
   </div>
 
   <div class="map-split" id="map-split">
@@ -122,6 +122,21 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     </div>
 
     <div id="leaflet-map"></div>
+
+    <!-- Floating "locate me" button — recenters the map on the user's GPS position -->
+    <button
+      type="button"
+      class="map-locate-btn"
+      id="map-locate-btn"
+      aria-label="Ritorna alla mia posizione"
+      title="Ritorna alla mia posizione"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+      <span class="map-locate-btn-label">La mia posizione</span>
+    </button>
   </div>
 
   <!-- Search results panel (side-by-side with map on desktop, collapsible drawer on mobile) -->
@@ -164,6 +179,43 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     </div>
   </div>
 
+  <!-- Premium Partner modal — opened from partner map pin or partner card CTA -->
+  <div class="modal-overlay partner-modal-overlay" id="partner-modal" hidden>
+    <div class="modal modal-premium" role="dialog" aria-modal="true" aria-labelledby="pmod-name">
+      <div class="modal-premium-glow" aria-hidden="true"></div>
+      <header class="pmod-head">
+        <div class="pmod-head-text">
+          <span class="pmod-tier-pill">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5l2.6 6 6.4.55-4.85 4.25L17.6 19.5 12 16.2 6.4 19.5l1.45-6.2L3 9.05 9.4 8.5z"/>
+            </svg>
+            Pizzeria Partner Verificata
+          </span>
+          <h2 class="pmod-name" id="pmod-name">—</h2>
+          <div class="pmod-loc" id="pmod-loc">—</div>
+        </div>
+        <button type="button" class="modal-close pmod-close" aria-label="Chiudi" data-close-modal>✕</button>
+      </header>
+
+      <div class="pmod-scroll">
+        <div class="pmod-stats" id="pmod-stats"></div>
+
+        <section class="pmod-why">
+          <div class="pmod-why-quote" aria-hidden="true">"</div>
+          <div class="pmod-why-body">
+            <span class="pmod-why-eyebrow">Perché sceglierci</span>
+            <p class="pmod-why-text" id="pmod-why-text">—</p>
+            <div class="pmod-signatures" id="pmod-signatures"></div>
+          </div>
+        </section>
+
+        <section class="pmod-info" id="pmod-info"></section>
+      </div>
+
+      <footer class="pmod-actions" id="pmod-actions"></footer>
+    </div>
+  </div>
+
   <!-- Comparison modal — opened from CompareBar -->
   <div class="modal-overlay" id="compare-modal" hidden>
     <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
@@ -187,8 +239,24 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     if (prezzo === '€€')  return '#E0B55E';
     return '#3A9154';
   }
-  function buildIcon(prezzo) {
-    const c = markerColor(prezzo);
+  function buildIcon(p) {
+    if (p && p.partner) {
+      // Premium partner marker: gold star inside a haloed ring + pulsing pulse
+      return window.L.divIcon({
+        className: 'pizza-marker pizza-marker-partner',
+        html: `
+          <div class="partner-marker-pulse" aria-hidden="true"></div>
+          <div class="partner-marker-ring" aria-hidden="true"></div>
+          <div class="partner-marker-core" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+              <path d="M12 2.5l2.6 6 6.4.55-4.85 4.25L17.6 19.5 12 16.2 6.4 19.5l1.45-6.2L3 9.05 9.4 8.5z"/>
+            </svg>
+          </div>
+        `,
+        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16],
+      });
+    }
+    const c = markerColor(p.prezzo);
     return window.L.divIcon({
       className: 'pizza-marker',
       html: `<div class="dot" style="background:${c};box-shadow:0 0 10px ${c}99,0 0 20px ${c}44;"></div>`,
@@ -269,10 +337,17 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
     window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
 
     data.forEach((p) => {
-      const marker = window.L.marker([p.coords[0], p.coords[1]], { icon: buildIcon(p.prezzo) })
-        .addTo(mapInstance)
+      const opts = { icon: buildIcon(p) };
+      // Premium pins always sit above standard pins on the map pane
+      if (p.partner) opts.zIndexOffset = 800;
+      const marker = window.L.marker([p.coords[0], p.coords[1]], opts).addTo(mapInstance);
+      if (p.partner) {
+        // No standard popup for partners — open the dedicated premium modal instead
+        marker.on('click', () => window.PizzAIPartner?.open(p.name));
+      } else {
         // autoPan disabled — custom centring below gives a fully-visible popup
-        .bindPopup(buildPopup(p), { maxWidth: 340, autoPan: false, closeButton: true });
+        marker.bindPopup(buildPopup(p), { maxWidth: 340, autoPan: false, closeButton: true });
+      }
       allMarkers.push({ marker, data: p });
     });
 
@@ -328,15 +403,83 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
       if (openPopup && openPopup._source) centerPopup(openPopup);
     });
 
+    // ── User location marker + "locate me" button ──
+    // Uses a custom DivIcon (pulsing blue dot) so the user pin is visually
+    // distinct from the gold/red/green pizzeria markers.
+    let userMarker = null;
+    let lastUserPos = null;
+
+    function userIcon() {
+      return window.L.divIcon({
+        className: 'user-marker',
+        html: '<div class="user-marker-pulse" aria-hidden="true"></div><div class="user-marker-dot" aria-hidden="true"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+    }
+
+    function setUserLocation(lat, lng) {
+      lastUserPos = [lat, lng];
+      if (userMarker) {
+        userMarker.setLatLng(lastUserPos);
+      } else {
+        userMarker = window.L.marker(lastUserPos, {
+          icon: userIcon(),
+          zIndexOffset: 1000, // keep user pin above pizzeria pins
+          keyboard: false,
+          interactive: false,
+        }).addTo(mapInstance);
+      }
+    }
+
+    function flyToUser(zoom = 15) {
+      if (!lastUserPos) return false;
+      mapInstance.setView(lastUserPos, zoom, { animate: true });
+      return true;
+    }
+
+    const locateBtn = document.getElementById('map-locate-btn');
+    locateBtn?.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        locateBtn.classList.add('is-error');
+        locateBtn.querySelector('.map-locate-btn-label').textContent = 'Geolocazione non supportata';
+        return;
+      }
+      // Already have a fix? Just recenter.
+      if (lastUserPos) { flyToUser(); return; }
+
+      locateBtn.classList.add('is-loading');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setUserLocation(pos.coords.latitude, pos.coords.longitude);
+          flyToUser();
+          locateBtn.classList.remove('is-loading');
+          locateBtn.classList.add('is-active');
+        },
+        () => {
+          locateBtn.classList.remove('is-loading');
+          locateBtn.classList.add('is-error');
+          locateBtn.querySelector('.map-locate-btn-label').textContent = 'Permesso negato';
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      );
+    });
+
     window.PizzAIMap = {
       invalidate: () => mapInstance && mapInstance.invalidateSize(),
+      setUserLocation,
+      flyToUser,
       focus: (name) => {
         const found = allMarkers.find(({ data: p }) => p.name === name);
         if (!found) return;
         document.getElementById('mappa').scrollIntoView({ behavior: 'smooth', block: 'start' });
         setTimeout(() => {
           mapInstance.setView([found.data.coords[0], found.data.coords[1]], 16, { animate: true });
-          found.marker.openPopup();
+          if (found.data.partner) {
+            window.PizzAIPartner?.open(found.data.name);
+          } else {
+            found.marker.openPopup();
+          }
         }, 600);
       },
       // Apply a search intent: highlight matching markers, dim the rest, fit bounds
@@ -680,4 +823,126 @@ const { pizzerie, zones = [], types = [], cities = [], fasce = ['€','€€','
       openModal('menu-modal');
     }
   };
+
+  // ── Premium Partner modal API ──
+  function escPart(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function starsP(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+
+  window.PizzAIPartner = {
+    open(name) {
+      const p = (window.PizzAIMap?.data || []).find(x => x.name === name);
+      if (!p || !p.partner) return;
+
+      document.getElementById('pmod-name').textContent = p.name;
+      document.getElementById('pmod-loc').textContent  = `${p.location} · ${p.zona} · ${p.tipo}`;
+
+      // Stats row
+      const stats = [
+        { k: 'Margherita',     v: p.margherita || '—',     cls: 'pmod-stat-gold'  },
+        { k: 'Classiche',      v: p.prezzoClassico || '—', cls: 'pmod-stat-gold'  },
+        { k: 'Qualità pizza',  v: starsP(p.qualita || 0),  cls: 'pmod-stat-gold'  },
+        { k: 'Q/P',            v: starsP(p.qp || 0),       cls: 'pmod-stat-green' },
+      ];
+      document.getElementById('pmod-stats').innerHTML = stats.map(s => `
+        <div class="pmod-stat">
+          <span class="pmod-stat-key">${s.k}</span>
+          <span class="pmod-stat-val ${s.cls}">${s.v}</span>
+        </div>
+      `).join('');
+
+      // Why + signatures
+      document.getElementById('pmod-why-text').textContent = p.whyChooseUs || '';
+      const sigsBox = document.getElementById('pmod-signatures');
+      if (Array.isArray(p.signatures) && p.signatures.length) {
+        sigsBox.innerHTML = `
+          <div class="pmod-sig-eyebrow">Specialità della casa</div>
+          <ul class="pmod-sig-list">
+            ${p.signatures.map(s => `
+              <li class="pmod-sig">
+                <div class="pmod-sig-row">
+                  <span class="pmod-sig-name">✨ ${escPart(s.name)}</span>
+                  <span class="pmod-sig-price">${escPart(s.price || '')}</span>
+                </div>
+                ${s.desc ? `<p class="pmod-sig-desc">${escPart(s.desc)}</p>` : ''}
+              </li>
+            `).join('')}
+          </ul>
+        `;
+      } else {
+        sigsBox.innerHTML = '';
+      }
+
+      // Info grid: address, phone, orari, specialità
+      const info = [
+        { icon: '📍', k: 'Indirizzo',  v: p.address || '—' },
+        { icon: '🕐', k: 'Orari',      v: p.orari || '—' },
+        { icon: '📞', k: 'Telefono',   v: p.phone || '—' },
+        { icon: '🍕', k: 'Specialità', v: p.specialita || '—' },
+      ];
+      document.getElementById('pmod-info').innerHTML = info.map(i => `
+        <div class="pmod-info-cell">
+          <span class="pmod-info-icon" aria-hidden="true">${i.icon}</span>
+          <div class="pmod-info-text">
+            <span class="pmod-info-k">${i.k}</span>
+            <span class="pmod-info-v">${escPart(i.v)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Action buttons
+      const tel  = p.phone ? 'tel:' + p.phone.replace(/[^+\d]/g, '') : null;
+      const book = p.bookingUrl;
+      const dirs = `https://www.google.com/maps/dir/?api=1&destination=${p.coords[0]},${p.coords[1]}`;
+      document.getElementById('pmod-actions').innerHTML = `
+        <a href="${dirs}" target="_blank" rel="noopener" class="btn btn-primary">🧭 Indicazioni</a>
+        ${book ? `<a href="${escPart(book)}" target="_blank" rel="noopener" class="btn btn-secondary">🍴 Prenota</a>` : ''}
+        ${tel  ? `<a href="${tel}" class="btn btn-secondary">📞 Chiama</a>` : ''}
+        <button type="button" class="btn btn-ghost" data-pmod-action="menu" data-name="${escPart(p.name)}">📋 Menu</button>
+        <button type="button" class="btn btn-ghost" data-pmod-action="reviews" data-name="${escPart(p.name)}">💬 Recensioni</button>
+        <button type="button" class="btn btn-ghost" data-pmod-action="compare" data-name="${escPart(p.name)}">↔ Confronta</button>
+      `;
+
+      openModal('partner-modal');
+    }
+  };
+
+  // Deep-link support: ?partner=NAME / ?menu=NAME / ?reviews=NAME
+  // Lets the /partner page (or any external link) open the right modal on landing.
+  function handleDeepLink() {
+    const params = new URLSearchParams(window.location.search);
+    const partner = params.get('partner');
+    const menu    = params.get('menu');
+    const reviews = params.get('reviews');
+    if (!partner && !menu && !reviews) return;
+
+    const tryOpen = (retries = 30) => {
+      const data = window.PizzAIMap?.data;
+      if (!data || data.length === 0) {
+        if (retries > 0) setTimeout(() => tryOpen(retries - 1), 150);
+        return;
+      }
+      if (partner) window.PizzAIPartner?.open(partner);
+      if (menu)    window.PizzAIMenu?.open(menu);
+      if (reviews) window.PizzAIReviews?.open(reviews);
+      // Clean the URL so refresh doesn't reopen the modal
+      const url = new URL(window.location.href);
+      ['partner','menu','reviews'].forEach(k => url.searchParams.delete(k));
+      window.history.replaceState({}, '', url.toString());
+    };
+    // Wait a tick so the map + APIs are ready
+    setTimeout(() => tryOpen(), 400);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', handleDeepLink);
+  else handleDeepLink();
+
+  // Wire secondary actions inside the premium modal
+  document.getElementById('partner-modal').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pmod-action]');
+    if (!btn) return;
+    const action = btn.dataset.pmodAction;
+    const name   = btn.dataset.name;
+    if (action === 'menu')    window.PizzAIMenu?.open(name);
+    if (action === 'reviews') window.PizzAIReviews?.open(name);
+    if (action === 'compare') window.PizzAICompare?.add(name);
+  });
 </script>
