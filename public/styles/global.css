@@ -244,18 +244,18 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin-bottom: 32px;
 }
 
 .search-hero-logo-wrap {
   position: relative;
-  width: clamp(140px, 16vw, 200px);
+  width: clamp(132px, 13vw, 168px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   isolation: isolate;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 .search-hero-logo-wrap::before {
   content: '';
@@ -300,7 +300,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 /* HUGE wordmark — Pizz green, AI red */
 .search-hero-wordmark {
   font-family: 'DM Serif Display', Georgia, serif;
-  font-size: clamp(3.6rem, 8vw, 6.8rem);
+  font-size: clamp(3.1rem, 6vw, 5.2rem);
   font-weight: 400;
   letter-spacing: .015em;
   line-height: 1;
@@ -328,11 +328,11 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 /* Brand payoff — the headline promise immediately under the wordmark.
    DM Serif Display, dark + gold + cream, anchored to the brand palette. */
 .hero-payoff {
-  margin: 22px 0 6px;
+  margin: 18px 0 6px;
   font-family: 'DM Serif Display', Georgia, serif;
   font-weight: 400;
-  font-size: clamp(1.55rem, 3.4vw, 2.55rem);
-  line-height: 1.18;
+  font-size: clamp(1.4rem, 2.7vw, 2.05rem);
+  line-height: 1.2;
   text-align: center;
   letter-spacing: -.01em;
   color: var(--text);
@@ -884,39 +884,6 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   max-width: 660px;
   margin: 6px 0 0;
 }
-.partner-hero-stats {
-  display: flex;
-  gap: 12px;
-  margin-top: 24px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.partner-hero-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px 22px;
-  background: rgba(14, 9, 4, .55);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  min-width: 140px;
-}
-.partner-hero-stat-num {
-  font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 1.9rem;
-  font-weight: 400;
-  color: var(--gold);
-  line-height: 1;
-}
-.partner-hero-stat-key {
-  font-size: .62rem;
-  font-weight: 700;
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: .14em;
-}
-
 /* VALUE block — 4-card grid */
 .partner-value {
   padding: 60px 0;
@@ -1130,8 +1097,6 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 
 @media (max-width: 760px) {
   .partner-hero { padding: 48px 0 40px; }
-  .partner-hero-stats { gap: 8px; }
-  .partner-hero-stat { padding: 10px 14px; min-width: 0; flex: 1 1 100px; }
   .partner-value, .partner-criteria, .partner-benefits, .partner-cta { padding: 44px 0; }
   .partner-cta-inner { padding: 24px 22px; }
 }
@@ -3058,6 +3023,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 .modal-body {
   padding: 20px 24px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3083,14 +3049,17 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   flex-direction: column;
 }
 .modal-premium .pmod-head,
+.modal-premium .pmod-tabs,
 .modal-premium .pmod-actions { flex: 0 0 auto; }
-/* Middle scrollable region — pmod-stats / pmod-why / pmod-info ride inside */
+/* Middle scrollable region — active tab panel rides inside */
 .pmod-scroll {
   position: relative;
   z-index: 2;
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Keep wheel/touch scroll inside the box — never bleed to the page behind */
+  overscroll-behavior: contain;
   /* gold scrollbar accent (Webkit + Firefox) */
   scrollbar-width: thin;
   scrollbar-color: rgba(212, 168, 83, .45) transparent;
@@ -3111,15 +3080,76 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   filter: blur(40px);
   opacity: .9;
 }
-/* Slim gold rule under the head */
-.modal-premium::before {
-  content: '';
-  position: absolute;
-  inset: 124px 32px auto 32px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(212,168,83,.6), transparent);
-  pointer-events: none;
+/* ── Premium modal tab bar (Panoramica · Menu · Recensioni · Confronta) ── */
+.pmod-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(212, 168, 83, .22);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.pmod-tabs::-webkit-scrollbar { display: none; }
+.pmod-tab {
+  flex: 0 0 auto;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.pmod-tab:hover { color: var(--text); }
+.pmod-tab-active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+.pmod-panel { animation: pmod-fade .2s ease; }
+.pmod-panel[hidden] { display: none; }
+@keyframes pmod-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Menu / Reviews rendered inline get a little breathing room from the edges */
+#pmod-panel-menu, #pmod-panel-reviews, #pmod-panel-compare { padding: 0 28px 6px; }
+
+/* Inline "Confronta" tab */
+.pmod-cmp-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 0 16px;
+}
+.pmod-cmp-a {
+  font-weight: 700;
+  color: var(--gold);
+  font-size: .9rem;
+}
+.pmod-cmp-vs { color: var(--text-4); }
+.pmod-cmp-select {
+  flex: 1 1 200px;
+  min-width: 160px;
+  appearance: none;
+  background: rgba(14, 9, 4, .6);
+  border: 1px solid rgba(212, 168, 83, .32);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: .85rem;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.pmod-cmp-select:focus { outline: none; border-color: var(--gold); }
+.pmod-cmp-hint { color: var(--text-3); font-size: .85rem; line-height: 1.5; margin: 0; }
 
 .pmod-head {
   position: relative;
@@ -3320,13 +3350,15 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 @media (max-width: 760px) {
   .modal-premium { max-width: 100%; border-radius: 20px; }
   .pmod-head { padding: 22px 20px 18px; }
+  .pmod-tabs { padding: 0 16px; }
+  .pmod-tab { padding: 10px 11px; font-size: .76rem; }
+  #pmod-panel-menu, #pmod-panel-reviews, #pmod-panel-compare { padding: 0 20px 6px; }
   .pmod-stats { grid-template-columns: repeat(2, 1fr); margin: 0 20px 18px; }
   .pmod-why { margin: 0 20px 18px; padding: 18px 18px; gap: 10px; flex-direction: column; }
   .pmod-why-quote { font-size: 2.6rem; line-height: .55; }
   .pmod-info { grid-template-columns: 1fr; margin: 0 20px 18px; }
   .pmod-actions { padding: 16px 20px 22px; }
   .pmod-actions .btn { flex: 1 1 calc(50% - 4px); font-size: .76rem; padding: 9px 12px; }
-  .modal-premium::before { inset: 116px 24px auto 24px; }
 }
 
 /* Review cards (inside modal) — inspired by 21st.dev clean card style */

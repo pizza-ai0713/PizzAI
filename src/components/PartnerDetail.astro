@@ -1,0 +1,359 @@
+---
+// Shared detail layer for pizzerie: premium partner modal (with in-box tabs),
+// plus the standalone menu/reviews modals used by non-partner map popups.
+// Included on both / (via index) and /partner so card clicks open a modal
+// in-page instead of redirecting to the home map.
+const { pizzerie = [] } = Astro.props;
+---
+
+<!-- Reviews modal — for non-partner map popups -->
+<div class="modal-overlay" id="reviews-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reviews-modal-title">
+    <header class="modal-head">
+      <h3 id="reviews-modal-title">Recensioni</h3>
+      <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+    </header>
+    <div class="modal-body" id="reviews-modal-body"></div>
+  </div>
+</div>
+
+<!-- Menu modal — for non-partner map popups -->
+<div class="modal-overlay" id="menu-modal" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+    <header class="modal-head">
+      <h3 id="menu-modal-title">Menu</h3>
+      <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+    </header>
+    <div class="modal-body" id="menu-modal-body"></div>
+  </div>
+</div>
+
+<!-- Premium Partner modal — tabbed, opened from partner pins or partner cards -->
+<div class="modal-overlay partner-modal-overlay" id="partner-modal" hidden>
+  <div class="modal modal-premium" role="dialog" aria-modal="true" aria-labelledby="pmod-name">
+    <div class="modal-premium-glow" aria-hidden="true"></div>
+    <header class="pmod-head">
+      <div class="pmod-head-text">
+        <span class="pmod-tier-pill">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.5l2.6 6 6.4.55-4.85 4.25L17.6 19.5 12 16.2 6.4 19.5l1.45-6.2L3 9.05 9.4 8.5z"/>
+          </svg>
+          Pizzeria Partner Verificata
+        </span>
+        <h2 class="pmod-name" id="pmod-name">—</h2>
+        <div class="pmod-loc" id="pmod-loc">—</div>
+      </div>
+      <button type="button" class="modal-close pmod-close" aria-label="Chiudi" data-close-modal>✕</button>
+    </header>
+
+    <nav class="pmod-tabs" id="pmod-tabs" role="tablist" aria-label="Sezioni della scheda">
+      <button type="button" class="pmod-tab pmod-tab-active" data-tab="overview" role="tab" aria-selected="true">Panoramica</button>
+      <button type="button" class="pmod-tab" data-tab="menu" role="tab" aria-selected="false">Menu</button>
+      <button type="button" class="pmod-tab" data-tab="reviews" role="tab" aria-selected="false">Recensioni</button>
+      <button type="button" class="pmod-tab" data-tab="compare" role="tab" aria-selected="false">Confronta</button>
+    </nav>
+
+    <div class="pmod-scroll" id="pmod-scroll">
+      <div class="pmod-panel" data-panel="overview">
+        <div class="pmod-stats" id="pmod-stats"></div>
+        <section class="pmod-why">
+          <div class="pmod-why-quote" aria-hidden="true">"</div>
+          <div class="pmod-why-body">
+            <span class="pmod-why-eyebrow">Perché sceglierci</span>
+            <p class="pmod-why-text" id="pmod-why-text">—</p>
+            <div class="pmod-signatures" id="pmod-signatures"></div>
+          </div>
+        </section>
+        <section class="pmod-info" id="pmod-info"></section>
+      </div>
+      <div class="pmod-panel" data-panel="menu" id="pmod-panel-menu" hidden></div>
+      <div class="pmod-panel" data-panel="reviews" id="pmod-panel-reviews" hidden></div>
+      <div class="pmod-panel" data-panel="compare" id="pmod-panel-compare" hidden></div>
+    </div>
+
+    <footer class="pmod-actions" id="pmod-actions"></footer>
+  </div>
+</div>
+
+<!-- Comparison modal — opened from CompareBar -->
+<div class="modal-overlay" id="compare-modal" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+    <header class="modal-head">
+      <h3 id="compare-modal-title">Confronto pizzerie</h3>
+      <button type="button" class="modal-close" aria-label="Chiudi" data-close-modal>✕</button>
+    </header>
+    <div class="modal-body" id="compare-modal-body"></div>
+  </div>
+</div>
+
+<script type="application/json" id="pizzerie-data-detail" data-json={JSON.stringify(pizzerie)}></script>
+
+<script type="module">
+  // ── Canonical data source (decoupled from the map) ──
+  const dataEl = document.getElementById('pizzerie-data-detail');
+  const DATA = dataEl ? JSON.parse(dataEl.dataset.json || '[]') : [];
+  window.PizzAIData = DATA;
+  const byName = (name) => DATA.find(x => x.name === name);
+
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+  // ── Modal open/close infrastructure ──
+  function openModal(id) { const m = document.getElementById(id); if (m) m.hidden = false; }
+  function closeModal(id) { const m = document.getElementById(id); if (m) m.hidden = true; }
+  document.querySelectorAll('[data-close-modal]').forEach(b => {
+    b.addEventListener('click', () => { const o = b.closest('.modal-overlay'); if (o) o.hidden = true; });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.hidden = true);
+  });
+
+  // ── Reusable HTML builders (shared by modals + premium tabs) ──
+  function reviewsHtml(p) {
+    const reviews = p.reviews || [];
+    const avg = reviews.reduce((s, r) => s + (r.stars || 0), 0) / Math.max(1, reviews.length);
+    const avgFmt = avg.toFixed(1).replace('.', ',');
+    return `
+      <div class="rv-summary">
+        <div class="rv-summary-avg">
+          <span class="rv-summary-num">${avgFmt}</span>
+          <span class="rv-summary-stars">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))}</span>
+        </div>
+        <div class="rv-summary-meta">
+          <strong>${reviews.length} recensioni</strong>
+          <span>coerenti con la qualità ${p.qualita}★ del locale</span>
+        </div>
+      </div>
+    ` + reviews.map(r => `
+      <article class="rv-card">
+        <header class="rv-head">
+          <div class="rv-avatar">${esc((r.author || '?').charAt(0))}</div>
+          <div class="rv-meta">
+            <div class="rv-author">${esc(r.author)}</div>
+            <div class="rv-zone">${esc(p.location)} · ${esc(p.zona)}${r.date ? ' · ' + esc(r.date) : ''}</div>
+          </div>
+          <div class="rv-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+        </header>
+        <p class="rv-text">"${esc(r.text)}"</p>
+      </article>
+    `).join('') + `
+      <div class="rv-note">
+        Le recensioni sintetizzano le caratteristiche oggettive del locale (qualità, fascia di prezzo, zona)
+        secondo il modello PizzAI. Le opinioni libere degli utenti arriveranno con un sistema dedicato.
+      </div>`;
+  }
+
+  function menuHtml(p) {
+    const tel  = p.phone ? 'tel:' + p.phone.replace(/[^+\d]/g,'') : null;
+    const book = p.bookingUrl;
+    const car  = (p.caratteristiche || []).map(c => `<li>${esc(c)}</li>`).join('');
+    const items = (p.menu || []).map(it => `
+      <div class="mn-item ${it.signature ? 'mn-item--signature' : ''}">
+        <div class="mn-item-head">
+          <span class="mn-item-name">${it.signature ? '✨ ' : ''}${esc(it.name)}</span>
+          <span class="mn-item-price">${esc(it.price)}</span>
+        </div>
+        ${it.desc ? `<p class="mn-item-desc">${esc(it.desc)}</p>` : ''}
+      </div>
+    `).join('');
+    return `
+      <div class="mn-head-info">
+        <div class="mn-loc">📍 ${esc(p.address || '')} · ${esc(p.zona)}</div>
+        <div class="mn-hours">🕐 ${esc(p.orari)}</div>
+      </div>
+      ${car ? `
+        <section class="mn-section">
+          <h4 class="mn-section-title">Caratteristiche &amp; ingredienti</h4>
+          <ul class="mn-carat">${car}</ul>
+        </section>
+      ` : ''}
+      <section class="mn-section">
+        <h4 class="mn-section-title">Menu pizze</h4>
+        <div class="mn-list">${items}</div>
+      </section>
+      <div class="mn-cta-row">
+        ${book ? `<a href="${esc(book)}" target="_blank" rel="noopener" class="btn btn-primary">🍴 Prenota online</a>` : ''}
+        ${tel  ? `<a href="${tel}" class="btn btn-secondary">📞 Chiama il locale</a>` : ''}
+      </div>
+      <p class="mn-note">
+        Prezzi indicativi basati sulla media di mercato 2025–2026 per la fascia ${esc(p.prezzo)} in Calabria.
+        Verifica i prezzi al locale o sul menu ufficiale.
+      </p>`;
+  }
+
+  // ── Standalone modal APIs (non-partner popups) ──
+  window.PizzAIReviews = {
+    open(name) {
+      const p = byName(name); if (!p) return;
+      document.getElementById('reviews-modal-title').textContent = 'Recensioni · ' + p.name;
+      document.getElementById('reviews-modal-body').innerHTML = reviewsHtml(p);
+      openModal('reviews-modal');
+    }
+  };
+  window.PizzAIMenu = {
+    open(name) {
+      const p = byName(name); if (!p) return;
+      document.getElementById('menu-modal-title').textContent = 'Menu · ' + p.name;
+      document.getElementById('menu-modal-body').innerHTML = menuHtml(p);
+      openModal('menu-modal');
+    }
+  };
+
+  // ── Premium partner modal (tabbed) ──
+  const pmodTabs   = document.getElementById('pmod-tabs');
+  const pmodScroll = document.getElementById('pmod-scroll');
+  let pmodCurrent  = null; // currently shown partner
+
+  function setTab(tab) {
+    pmodTabs.querySelectorAll('.pmod-tab').forEach(b => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('pmod-tab-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#partner-modal .pmod-panel').forEach(panel => {
+      panel.hidden = panel.dataset.panel !== tab;
+    });
+    if (pmodScroll) pmodScroll.scrollTop = 0;
+  }
+
+  pmodTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pmod-tab');
+    if (!btn) return;
+    const tab = btn.dataset.tab;
+    if (pmodCurrent) renderTab(pmodCurrent, tab);
+    setTab(tab);
+  });
+
+  function renderTab(p, tab) {
+    if (tab === 'menu') {
+      document.getElementById('pmod-panel-menu').innerHTML = menuHtml(p);
+    } else if (tab === 'reviews') {
+      document.getElementById('pmod-panel-reviews').innerHTML = reviewsHtml(p);
+    } else if (tab === 'compare') {
+      renderComparePanel(p);
+    }
+  }
+
+  function renderComparePanel(p) {
+    const others = DATA.filter(x => x.name !== p.name)
+      .sort((a, b) => a.name.localeCompare(b.name, 'it'));
+    document.getElementById('pmod-panel-compare').innerHTML = `
+      <div class="pmod-cmp">
+        <div class="pmod-cmp-pick">
+          <span class="pmod-cmp-a">${esc(p.name)}</span>
+          <span class="pmod-cmp-vs">↔</span>
+          <select class="pmod-cmp-select" id="pmod-cmp-select" aria-label="Scegli la seconda pizzeria">
+            <option value="">Scegli una pizzeria…</option>
+            ${others.map(o => `<option value="${esc(o.name)}">${esc(o.name)} · ${esc(o.location)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pmod-cmp-result" id="pmod-cmp-result">
+          <p class="pmod-cmp-hint">Seleziona una seconda pizzeria per vedere il confronto diretto.</p>
+        </div>
+      </div>`;
+    const sel = document.getElementById('pmod-cmp-select');
+    sel.addEventListener('change', () => {
+      const out = document.getElementById('pmod-cmp-result');
+      if (!sel.value) { out.innerHTML = `<p class="pmod-cmp-hint">Seleziona una seconda pizzeria per vedere il confronto diretto.</p>`; return; }
+      out.innerHTML = window.PizzAICompare?.tableHtml
+        ? window.PizzAICompare.tableHtml(p.name, sel.value)
+        : `<p class="pmod-cmp-hint">Confronto non disponibile.</p>`;
+    });
+  }
+
+  window.PizzAIPartner = {
+    open(name, tab = 'overview') {
+      const p = byName(name);
+      if (!p || !p.partner) return;
+      pmodCurrent = p;
+
+      document.getElementById('pmod-name').textContent = p.name;
+      document.getElementById('pmod-loc').textContent  = `${p.location} · ${p.zona} · ${p.tipo}`;
+
+      const statsData = [
+        { k: 'Margherita',    v: p.margherita || '—',     cls: 'pmod-stat-gold'  },
+        { k: 'Classiche',     v: p.prezzoClassico || '—', cls: 'pmod-stat-gold'  },
+        { k: 'Qualità pizza', v: stars(p.qualita || 0),   cls: 'pmod-stat-gold'  },
+        { k: 'Q/P',           v: stars(p.qp || 0),        cls: 'pmod-stat-green' },
+      ];
+      document.getElementById('pmod-stats').innerHTML = statsData.map(s => `
+        <div class="pmod-stat">
+          <span class="pmod-stat-key">${s.k}</span>
+          <span class="pmod-stat-val ${s.cls}">${s.v}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('pmod-why-text').textContent = p.whyChooseUs || '';
+      const sigsBox = document.getElementById('pmod-signatures');
+      if (Array.isArray(p.signatures) && p.signatures.length) {
+        sigsBox.innerHTML = `
+          <div class="pmod-sig-eyebrow">Specialità della casa</div>
+          <ul class="pmod-sig-list">
+            ${p.signatures.map(s => `
+              <li class="pmod-sig">
+                <div class="pmod-sig-row">
+                  <span class="pmod-sig-name">✨ ${esc(s.name)}</span>
+                  <span class="pmod-sig-price">${esc(s.price || '')}</span>
+                </div>
+                ${s.desc ? `<p class="pmod-sig-desc">${esc(s.desc)}</p>` : ''}
+              </li>
+            `).join('')}
+          </ul>`;
+      } else {
+        sigsBox.innerHTML = '';
+      }
+
+      const info = [
+        { icon: '📍', k: 'Indirizzo',  v: p.address || '—' },
+        { icon: '🕐', k: 'Orari',      v: p.orari || '—' },
+        { icon: '📞', k: 'Telefono',   v: p.phone || '—' },
+        { icon: '🍕', k: 'Specialità', v: p.specialita || '—' },
+      ];
+      document.getElementById('pmod-info').innerHTML = info.map(i => `
+        <div class="pmod-info-cell">
+          <span class="pmod-info-icon" aria-hidden="true">${i.icon}</span>
+          <div class="pmod-info-text">
+            <span class="pmod-info-k">${i.k}</span>
+            <span class="pmod-info-v">${esc(i.v)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      const tel  = p.phone ? 'tel:' + p.phone.replace(/[^+\d]/g, '') : null;
+      const book = p.bookingUrl;
+      const dirs = `https://www.google.com/maps/dir/?api=1&destination=${p.coords[0]},${p.coords[1]}`;
+      document.getElementById('pmod-actions').innerHTML = `
+        <a href="${dirs}" target="_blank" rel="noopener" class="btn btn-primary">🧭 Indicazioni</a>
+        ${book ? `<a href="${esc(book)}" target="_blank" rel="noopener" class="btn btn-secondary">🍴 Prenota</a>` : ''}
+        ${tel  ? `<a href="${tel}" class="btn btn-secondary">📞 Chiama</a>` : ''}`;
+
+      // Pre-render the requested tab, then activate it
+      if (tab !== 'overview') renderTab(p, tab);
+      setTab(tab);
+      openModal('partner-modal');
+    }
+  };
+
+  // ── Deep-link support: ?partner=NAME / ?menu=NAME / ?reviews=NAME ──
+  (function handleDeepLink() {
+    const params  = new URLSearchParams(window.location.search);
+    const partner = params.get('partner');
+    const menu    = params.get('menu');
+    const reviews = params.get('reviews');
+    const target  = partner || menu || reviews;
+    if (!target) return;
+    const tab = menu ? 'menu' : reviews ? 'reviews' : 'overview';
+    setTimeout(() => {
+      const p = byName(target);
+      if (p?.partner) window.PizzAIPartner.open(target, tab);
+      else if (menu)    window.PizzAIMenu.open(target);
+      else if (reviews) window.PizzAIReviews.open(target);
+      const url = new URL(window.location.href);
+      ['partner','menu','reviews'].forEach(k => url.searchParams.delete(k));
+      window.history.replaceState({}, '', url.toString());
+    }, 200);
+  })();
+</script>

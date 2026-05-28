@@ -25,7 +25,7 @@
   const clearBtn = document.getElementById('cmp-clear');
   const goBtn = document.getElementById('cmp-go');
 
-  function dataset() { return window.PizzAIMap?.data || []; }
+  function dataset() { return window.PizzAIData || window.PizzAIMap?.data || []; }
 
   function render() {
     const data = dataset();
@@ -46,11 +46,13 @@
     goBtn.disabled = state.picks.length < 2;
   }
 
-  function openCompareModal() {
+  // Build the comparison table HTML for any two pizzerie by name.
+  // Reused by the bottom CompareBar modal and the premium modal's "Confronta" tab.
+  function tableHtml(aName, bName) {
     const data = dataset();
-    const items = state.picks.map(name => data.find(x => x.name === name)).filter(Boolean);
-    if (items.length < 2) return;
-    const a = items[0], b = items[1];
+    const a = data.find(x => x.name === aName);
+    const b = data.find(x => x.name === bName);
+    if (!a || !b) return '';
     const rows = [
       ['Località',          `${a.location} · ${a.zona}`,             `${b.location} · ${b.zona}`],
       ['Indirizzo',         a.address || '—',                          b.address || '—'],
@@ -79,7 +81,7 @@
       'Visite/7g': winNum(a.visite_settimana, b.visite_settimana, 'high'),
     };
 
-    const tableHtml = `
+    return `
       <div class="cmp-table">
         <div class="cmp-row cmp-row-head">
           <div class="cmp-cell-key"></div>
@@ -97,8 +99,15 @@
       </div>
       <div class="cmp-table-foot">Vincitore evidenziato per ogni metrica oggettiva. Prezzi e dati indicativi — verifica al locale.</div>
     `;
-    document.getElementById('compare-modal-title').textContent = `Confronto · ${a.name} ↔ ${b.name}`;
-    document.getElementById('compare-modal-body').innerHTML = tableHtml;
+  }
+
+  function openCompareModal() {
+    if (state.picks.length < 2) return;
+    const [aName, bName] = state.picks;
+    const html = tableHtml(aName, bName);
+    if (!html) return;
+    document.getElementById('compare-modal-title').textContent = `Confronto · ${aName} ↔ ${bName}`;
+    document.getElementById('compare-modal-body').innerHTML = html;
     document.getElementById('compare-modal').hidden = false;
   }
 
@@ -113,7 +122,7 @@
   clearBtn.addEventListener('click', () => { state.picks = []; render(); });
   goBtn.addEventListener('click', openCompareModal);
 
-  // Public API used by Map popup buttons & Rankings detail actions
+  // Public API used by Map popup buttons, partner modal & Rankings detail actions
   window.PizzAICompare = {
     add(name) {
       if (state.picks.includes(name)) return; // already selected
@@ -122,6 +131,7 @@
       render();
     },
     clear() { state.picks = []; render(); },
+    tableHtml,
   };
 
   render();

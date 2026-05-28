@@ -1,26 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Partners from '../components/Partners.astro';
-import indexModule from './index.astro';
-
-// Re-import the raw data construction from index. To keep a single source of truth
-// without duplicating 80 rows, we re-run the same script: simplest is to inline a
-// tiny re-build that imports the data export. Astro doesn't easily share frontmatter
-// between pages, so we redeclare a minimal pipeline pulling the same shape.
-//
-// To stay DRY, we instead use a tiny helper here that mirrors how index.astro
-// builds the `pizzerie` array. The data list itself is defined in `_data/pizzerie.ts`
-// — but since the project keeps everything in `index.astro`, we re-import the
-// component-rendered data via a side-channel: a frontmatter constant exported
-// from a shared file would be cleaner, but the smallest-change path is to extract
-// the data list into a shared TS file. For now: read the same JSON-style array
-// from a helper.
-//
-// Pragmatic approach: keep both pages building pizzerie from the same raw list
-// stored in `src/data/pizzerie.mjs` (already used to power index.astro after this
-// commit). See that file for the canonical schema.
-
+import PartnerDetail from '../components/PartnerDetail.astro';
+import CompareBar from '../components/CompareBar.astro';
 import { buildPizzerie } from '../data/pizzerie.mjs';
+
 const pizzerie = buildPizzerie();
 const partners = pizzerie.filter(p => p.partner);
 const base = import.meta.env.BASE_URL;
@@ -45,20 +29,6 @@ const base = import.meta.env.BASE_URL;
       Pochi locali, scelti uno a uno. Ogni partner condivide ricette, prezzi e materie prime con il nostro team: niente
       pubblicità mascherate, niente recensioni gonfiate. Solo pizza buona, verificata.
     </p>
-    <div class="partner-hero-stats">
-      <div class="partner-hero-stat">
-        <span class="partner-hero-stat-num">{partners.length}</span>
-        <span class="partner-hero-stat-key">Partner attivi</span>
-      </div>
-      <div class="partner-hero-stat">
-        <span class="partner-hero-stat-num">100%</span>
-        <span class="partner-hero-stat-key">Menu &amp; prezzi verificati</span>
-      </div>
-      <div class="partner-hero-stat">
-        <span class="partner-hero-stat-num">2</span>
-        <span class="partner-hero-stat-key">Città (Cosenza, Rende)</span>
-      </div>
-    </div>
   </section>
 
   <!-- VALORE — perché esiste il programma partner ────────────────────── -->
@@ -81,7 +51,7 @@ const base = import.meta.env.BASE_URL;
       <article class="partner-value-card">
         <div class="partner-value-card-num">03</div>
         <h3>Storia raccontata bene</h3>
-        <p>Per ogni partner scriviamo un "Perché sceglierci" basato su fatti: anni di attività, materie prime, riconoscimenti (50 Top Pizza, Dissapore, guide locali). Tutte le fonti sono tracciate internamente.</p>
+        <p>Per ogni partner scriviamo un "Perché sceglierci" basato su fatti concreti: anni di attività, materie prime, tecnica dell'impasto e specialità della casa. Niente frasi di circostanza.</p>
       </article>
       <article class="partner-value-card">
         <div class="partner-value-card-num">04</div>
@@ -180,4 +150,7 @@ const base = import.meta.env.BASE_URL;
       </div>
     </div>
   </section>
+
+  <CompareBar />
+  <PartnerDetail pizzerie={pizzerie} />
 </BaseLayout>

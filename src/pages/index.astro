@@ -4,6 +4,7 @@ import LandingHero from '../components/LandingHero.astro';
 import MapSection from '../components/MapSection.astro';
 import Rankings from '../components/Rankings.astro';
 import CompareBar from '../components/CompareBar.astro';
+import PartnerDetail from '../components/PartnerDetail.astro';
 import { buildPizzerie } from '../data/pizzerie.mjs';
 
 const pizzerie = buildPizzerie();
@@ -32,6 +33,7 @@ const allFasce    = ['€','€€','€€€'];
   <Rankings pizzerie={pizzerie} />
 
   <CompareBar />
+  <PartnerDetail pizzerie={pizzerie} />
 
   <section class="cta-banner">
     <div>

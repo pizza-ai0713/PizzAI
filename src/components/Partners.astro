@@ -1,6 +1,5 @@
 ---
 const { pizzerie = [] } = Astro.props;
-const base = import.meta.env.BASE_URL;
 
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
@@ -16,7 +15,7 @@ const partners = pizzerie.filter(p => p.partner);
         <h2 class="partners-title">I nostri <em>partner verificati</em></h2>
       </div>
       <p class="partners-sub">
-        Pizzerie che abbiamo selezionato direttamente e che condividono con noi prezzi, ricette e materie prime. Clicca su una card per aprire la scheda completa sulla mappa.
+        Pizzerie che abbiamo selezionato direttamente e che condividono con noi prezzi, ricette e materie prime. Apri la scheda di ogni partner per menu, recensioni e confronto — senza lasciare la pagina.
       </p>
     </div>
 
@@ -60,12 +59,21 @@ const partners = pizzerie.filter(p => p.partner);
           </div>
 
           <div class="partner-actions">
-            <a class="btn btn-primary" href={`${base}?partner=${encodeURIComponent(p.name)}#mappa`}>Apri scheda premium</a>
-            <a class="btn btn-secondary" href={`${base}?menu=${encodeURIComponent(p.name)}#mappa`}>Vedi menu</a>
-            <a class="btn btn-ghost" href={`${base}?reviews=${encodeURIComponent(p.name)}#mappa`}>Recensioni</a>
+            <button type="button" class="btn btn-primary" data-partner-open={p.name} data-tab="overview">Apri scheda premium</button>
+            <button type="button" class="btn btn-secondary" data-partner-open={p.name} data-tab="menu">Vedi menu</button>
+            <button type="button" class="btn btn-ghost" data-partner-open={p.name} data-tab="reviews">Recensioni</button>
           </div>
         </article>
       ))}
     </div>
   </section>
 )}
+
+<script type="module">
+  // Open the in-page premium modal instead of redirecting to the home map.
+  document.querySelectorAll('[data-partner-open]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.PizzAIPartner?.open(btn.dataset.partnerOpen, btn.dataset.tab || 'overview');
+    });
+  });
+</script>
